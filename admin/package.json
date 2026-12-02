@@ -7,7 +7,7 @@
     "dev:github": "cd .. && admin/node_modules/.bin/astro dev --root admin",
     "build": "astro build",
     "start": "node ./dist/server/entry.mjs",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.ts\"",
     "postinstall": "node scripts/keystatic-nl.mjs"
   },
   "dependencies": {
