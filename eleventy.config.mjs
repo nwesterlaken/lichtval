@@ -1,3 +1,4 @@
+import { HtmlBasePlugin } from "@11ty/eleventy";
 import Image from "@11ty/eleventy-img";
 import fs from "node:fs";
 import path from "node:path";
@@ -90,7 +91,11 @@ export default function (eleventyConfig) {
     IMAGE_OPTIONS.outputDir = path.join(directories.output, "img/");
   });
 
-  eleventyConfig.addGlobalData("site", { url: config.url.replace(/\/$/, ""), language: config.language });
+  // SITE_URL overrides the configured address, e.g. for GitHub Pages:
+  // https://name.github.io/repo (with PATH_PREFIX=/repo/ for the links).
+  const siteUrl = (process.env.SITE_URL || config.url).replace(/\/$/, "");
+  eleventyConfig.addGlobalData("site", { url: siteUrl, language: config.language });
+  eleventyConfig.addPlugin(HtmlBasePlugin);
   eleventyConfig.addGlobalData("t", strings[config.language] || strings.en);
 
   eleventyConfig.addLiquidShortcode("image", imageShortcode);
@@ -117,6 +122,7 @@ export default function (eleventyConfig) {
   });
 
   return {
+    pathPrefix: process.env.PATH_PREFIX || "/",
     dir: {
       input: ".",
       includes: "theme/_includes",
