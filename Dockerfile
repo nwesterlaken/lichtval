@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # The public site: built with Eleventy, served by nginx.
 # Stage 1: Build
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 
 WORKDIR /app
 
