@@ -12,7 +12,7 @@ First public version, generalised from the portfolio of photographer Ries Wester
 - Responsive WebP images, lightbox, Open Graph images, sitemap.
 - English and Dutch interface texts.
 - Works under a path prefix (GitHub Pages project sites).
-- A check after every build for broken links, missing photos and unknown settings.
+- A check after every build for broken links and missing or unused photos.
 
 ### Admin
 

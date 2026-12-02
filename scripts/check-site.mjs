@@ -21,6 +21,8 @@ const SITE_DIR = path.join(ROOT, "_site");
 const ORDER_FILE = path.join(ROOT, "content/_data/order.json");
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 const IN_CI = process.env.GITHUB_ACTIONS === "true";
+// Built for a sub-path (GitHub Pages): links start with the prefix, files do not.
+const PATH_PREFIX = (process.env.PATH_PREFIX || "/").replace(/\/?$/, "/");
 
 let errorCount = 0;
 let warningCount = 0;
@@ -133,7 +135,14 @@ if (!fs.existsSync(SITE_DIR)) {
 
     for (const url of urls) {
       if (!url.startsWith("/") || url.startsWith("//")) continue;
-      const clean = decodeURI(url.split(/[?#]/)[0]);
+      let clean = decodeURI(url.split(/[?#]/)[0]);
+      if (PATH_PREFIX !== "/") {
+        if (!clean.startsWith(PATH_PREFIX)) {
+          report("error", file, `Link outside the site's path ${PATH_PREFIX}: ${url}`);
+          continue;
+        }
+        clean = clean.slice(PATH_PREFIX.length - 1);
+      }
       const target = path.join(SITE_DIR, clean);
       const exists =
         fs.existsSync(target) &&

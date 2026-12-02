@@ -21,7 +21,7 @@ cd admin && npm test && npm run build     # admin tests and build
 
 **The site** (`theme/`, `eleventy.config.mjs`) is an Eleventy 3 build with Liquid templates. Everything it shows
 comes from `content/`. Images go through `@11ty/eleventy-img` into `_site/img/` with a content hash in the name.
-`scripts/check-site.mjs` runs after the build and fails on broken links, missing photos and unknown settings.
+`scripts/check-site.mjs` runs after the build and fails on broken links and missing photos.
 
 **The admin** (`admin/`) is an Astro server.
 
