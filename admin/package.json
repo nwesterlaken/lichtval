@@ -1,0 +1,24 @@
+{
+  "name": "lichtval-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cd .. && PUBLIC_LICHTVAL_STORAGE=local admin/node_modules/.bin/astro dev --root admin",
+    "dev:github": "cd .. && admin/node_modules/.bin/astro dev --root admin",
+    "build": "astro build",
+    "start": "node ./dist/server/entry.mjs",
+    "test": "node --test test/",
+    "postinstall": "node scripts/keystatic-nl.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.9",
+    "@astrojs/react": "^7.1.2",
+    "@keystatic/astro": "^6.0.0",
+    "@keystatic/core": "^0.6.9",
+    "astro": "^7.4.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "yaml": "^2.9.1"
+  }
+}

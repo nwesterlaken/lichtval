@@ -85,6 +85,11 @@ const FONTS = {
 };
 
 export default function (eleventyConfig) {
+  // Images go into the output folder the build actually uses (--output).
+  eleventyConfig.on("eleventy.before", ({ directories }) => {
+    IMAGE_OPTIONS.outputDir = path.join(directories.output, "img/");
+  });
+
   eleventyConfig.addGlobalData("site", { url: config.url.replace(/\/$/, ""), language: config.language });
   eleventyConfig.addGlobalData("t", strings[config.language] || strings.en);
 
