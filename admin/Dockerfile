@@ -2,7 +2,7 @@
 # The admin: a small Node server. Build from the repository root:
 #   docker build -f admin/Dockerfile --build-arg ADMIN_URL=https://admin.example.com .
 
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app/admin
 # The site configuration is read at install (Dutch Keystatic texts) and build time.
 COPY lichtval.config.json /app/
@@ -16,7 +16,7 @@ ARG ADMIN_URL
 COPY admin/ ./
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-alpine
+FROM node:25-alpine
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
 WORKDIR /app/admin
 COPY --from=build /app/admin/dist ./dist
