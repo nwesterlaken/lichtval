@@ -1,0 +1,7 @@
+{
+  "name": "Lichtval",
+  "description": "Photography in series",
+  "url": "https://example.com",
+  "language": "en",
+  "repo": { "owner": "your-github-name", "name": "your-site-repo", "branch": "main" }
+}
