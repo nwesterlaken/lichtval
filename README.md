@@ -29,7 +29,8 @@ Your photos and texts stay plain files in your own GitHub repository. No databas
 - Photos are resized to 2000 px in your browser before uploading. Camera and GPS data are removed.
 - Photos keep their own file name (`content/images/<series>/<name>.jpg`), so the repository stays readable.
 - One overview of all series in site order, to reorder by dragging.
-- Settings with example pictures of every choice.
+- Settings with example pictures of every choice, including the site's language and address.
+- A welcome screen on the first login: your name, language, and away with the examples.
 - Text pages (such as "About") in Markdown, with a preview and a place in the menu.
 - Editors log in with a password or a link by e-mail. They need no GitHub account.
 - Every save is one commit, with the editor as author. If two people save at the same moment, the second
@@ -48,9 +49,9 @@ You ──► admin (Astro) ──► GitHub: one commit per save ──► your
 |---|---|
 | `content/` | Your series, pages, photos, settings and order. The only folder you change. |
 | `theme/` | The Eleventy theme: layouts, CSS, translations. |
-| `admin/` | The admin: a small Astro server with its own login. |
-| `scripts/` | Setup, checks after the build, image pruning, the preview pictures for the admin. |
-| `lichtval.config.json` | Site address, language, and the GitHub repository the admin writes to. |
+| `admin/` | The admin: a small Astro server with its own login. Runs on Netlify or in Docker. |
+| `scripts/` | Checks after the build, the Netlify build, image pruning, the preview pictures for the admin. |
+| `netlify.toml` | How Netlify builds the site and the admin. |
 
 Content and code are separate, so updating Lichtval never touches your photos or texts.
 
@@ -75,15 +76,24 @@ npm run dev                  # the admin on http://localhost:4321
 
 ## Put it online
 
-The full guide is in [docs/setup.md](docs/setup.md). In short:
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/nwesterlaken/lichtval)
 
-1. Make your own copy of this repository and run `npm run setup`: it asks for your name, address and
-   language, and removes the demo content if you want.
-2. **Host the site**: GitHub Pages (a workflow is included), a Docker host such as Coolify, or any static host
-   (`npm run build`, publish `_site`).
-3. **Make one GitHub token** with access to only your site repository (Contents: Read and write).
-4. **Host the admin**: a small Node server (Docker image included) with the token and a password, or with
-   e-mail login for each editor.
+No terminal needed. In short:
+
+1. **Copy and host it.** The button above puts the site and the admin (at `/admin`) on Netlify in one go.
+2. **Make one GitHub token** with access to only your site repository (Contents: Read and write), and add it with
+   a password in Netlify's environment variables. The admin's login page tells you what is missing.
+3. **Log in** and fill in the welcome screen: your name, language, and whether to remove the examples.
+
+Where it can run:
+
+| | Site | Admin | Costs |
+|---|---|---|---|
+| Everything on Netlify | Netlify | Netlify | Free for about 20 saves a month (Netlify's credits) |
+| Pages + Netlify | GitHub Pages | Netlify | Free, any number of saves |
+| Your own server | Docker (nginx) | Docker (Node) | Your server, e.g. with Coolify |
+
+The full guide, for each of these, is in [docs/setup.md](docs/setup.md).
 
 ## Development
 
@@ -109,7 +119,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how the parts fit together and what t
 - More layouts; a page for news or exhibitions; print enquiries.
 - Optionally, "log in with GitHub" next to the password and e-mail login.
 
-Done in 0.2: own login by password or e-mail link, a pages editor, and `npm run setup`.
+Done: own login by password or e-mail link and a pages editor (0.2); everything set up in the admin, and
+the admin on Netlify (0.3).
 
 ## Credits
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 (2026-12-03)
+
+Online without a terminal: copy, host, log in.
+
+### Setup
+
+- A welcome screen on the first login replaces `npm run setup`: your name, the language, the site's address,
+  and removing the example series.
+- The site's language and address are settings in the admin, stored in `content/_data/settings.json`.
+  `lichtval.config.json` is gone; the repository comes from `GITHUB_REPO`.
+- The login page explains each missing setting and where to add it.
+
+### Hosting
+
+- The admin runs on Netlify, as a function at `/admin` next to the site, with a Deploy to Netlify button.
+  Netlify passes the repository and the address to the build, so only `GITHUB_TOKEN` and `ADMIN_PASSWORD` are
+  needed there.
+- `ADMIN_ONLY=true` hosts only the admin on Netlify (the site on GitHub Pages, for example) and skips Netlify
+  builds when only content changed.
+- One-time login links and login limits are shared between Netlify's functions through Netlify Blobs.
+- CI runs the Netlify build.
+
+### Security
+
+- Passwords shorter than 12 characters are ignored.
+- The login cookie is only sent to the admin's own path.
+
 ## 0.2.0 (2026-12-03)
 
 Online without a GitHub App: one token on the server, and a login of the admin's own.
