@@ -4,8 +4,6 @@
 
 FROM node:24-alpine AS deps
 WORKDIR /app/admin
-# The site configuration (address, language, repository) is built into the admin.
-COPY lichtval.config.json /app/
 COPY admin/package.json admin/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm,id=npm-admin npm ci
 
@@ -24,5 +22,5 @@ COPY admin/package.json ./
 USER node
 EXPOSE 4321
 # Set at runtime, never in the image (see docs/setup.md):
-#   GITHUB_TOKEN, and ADMIN_PASSWORD or SMTP_URL + EDITORS + ADMIN_URL
+#   GITHUB_TOKEN, GITHUB_REPO, and ADMIN_PASSWORD or SMTP_URL + EDITORS + ADMIN_URL
 CMD ["node", "./dist/server/entry.mjs"]

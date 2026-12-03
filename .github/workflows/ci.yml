@@ -37,6 +37,27 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The build Netlify runs: site and admin together, the admin as a function at /admin.
+  netlify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/netlify-build.mjs
+        env:
+          URL: https://example.netlify.app
+          REPOSITORY_URL: https://github.com/${{ github.repository }}
+          BRANCH: main
+      - name: The function answers only below /admin
+        run: |
+          grep -q "path: \['/admin', '/admin/\*'\]" .netlify/v1/functions/ssr/ssr.mjs
+      - name: No server files among the public files
+        run: test ! -e _site/admin/server && test -f _site/admin/favicon.svg
+
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -49,7 +70,7 @@ jobs:
   # Dependabot minor and patch updates are merged once everything passes.
   # Major updates stay open for a human to review.
   automerge:
-    needs: [site, admin, docker]
+    needs: [site, admin, netlify, docker]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:

@@ -5,3 +5,5 @@ _site
 admin/node_modules
 admin/dist
 docs
+.netlify
+admin/.netlify

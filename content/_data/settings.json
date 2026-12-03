@@ -1,4 +1,7 @@
 {
+  "welcome": true,
+  "language": "en",
+  "site_url": "",
   "site_title": "Lichtval",
   "site_description": "A photo portfolio in series",
   "home_layout": "archive",

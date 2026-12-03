@@ -3,8 +3,10 @@ import Image from "@11ty/eleventy-img";
 import fs from "node:fs";
 import path from "node:path";
 
-// Site configuration and the theme's texts in the chosen language.
-const config = JSON.parse(fs.readFileSync("lichtval.config.json", "utf8"));
+// The site's language and address are settings (changed in the admin); the
+// theme's texts come in that language.
+const settings = JSON.parse(fs.readFileSync("content/_data/settings.json", "utf8"));
+const language = settings.language === "nl" ? "nl" : "en";
 const strings = JSON.parse(fs.readFileSync("theme/strings.json", "utf8"));
 
 // Output filenames carry a content hash (eleventy-img's default), so two
@@ -91,12 +93,17 @@ export default function (eleventyConfig) {
     IMAGE_OPTIONS.outputDir = path.join(directories.output, "img/");
   });
 
-  // SITE_URL overrides the configured address, e.g. for GitHub Pages:
-  // https://name.github.io/repo (with PATH_PREFIX=/repo/ for the links).
-  const siteUrl = (process.env.SITE_URL || config.url).replace(/\/$/, "");
-  eleventyConfig.addGlobalData("site", { url: siteUrl, language: config.language });
+  // The address from the settings; without one, the host's: GitHub Pages
+  // passes SITE_URL (with PATH_PREFIX=/repo/ for the links), Netlify sets URL.
+  const siteUrl = (
+    settings.site_url ||
+    process.env.SITE_URL ||
+    (process.env.NETLIFY === "true" ? process.env.URL : "") ||
+    ""
+  ).replace(/\/$/, "");
+  eleventyConfig.addGlobalData("site", { url: siteUrl, language });
   eleventyConfig.addPlugin(HtmlBasePlugin);
-  eleventyConfig.addGlobalData("t", strings[config.language] || strings.en);
+  eleventyConfig.addGlobalData("t", strings[language] || strings.en);
 
   eleventyConfig.addLiquidShortcode("image", imageShortcode);
   eleventyConfig.addLiquidShortcode("imageUrl", imageUrlShortcode);

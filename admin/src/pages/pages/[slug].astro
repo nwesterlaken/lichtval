@@ -1,4 +1,5 @@
 ---
+import { u } from '../../lib/base.ts';
 // A text page: title, place in the menu, and the text in Markdown with a preview.
 import Shell from '../../components/Shell.astro';
 import { t } from '../../lib/i18n.ts';
@@ -6,7 +7,7 @@ import { isSlug } from '../../lib/slug.ts';
 
 const param = Astro.params.slug || '';
 const isNew = param === 'new';
-if (!isNew && !isSlug(param)) return Astro.redirect('/pages');
+if (!isNew && !isSlug(param)) return Astro.redirect(u('/pages'));
 ---
 
 <Shell title={isNew ? t('pages.new_title') : param} active="pages">
@@ -87,8 +88,7 @@ if (!isNew && !isSlug(param)) return Astro.redirect('/pages');
 
   <script>
     import MarkdownIt from 'markdown-it';
-    import { $, api, isLocal, postJson } from '../../scripts/api.ts';
-    import { config } from '../../lib/config.ts';
+    import { $, api, go, isLocal, postJson, siteUrl } from '../../scripts/api.ts';
     import { t } from '../../lib/i18n.ts';
     import { slugify } from '../../lib/slug.ts';
 
@@ -126,8 +126,8 @@ if (!isNew && !isSlug(param)) return Astro.redirect('/pages');
       if (isDirty()) setStatus('');
       const next = slug ?? (slugify(field('title').value) || '…');
       $('address').textContent = slug
-        ? t('editor.address_fixed', { url: `${config.url}/${next}/` })
-        : `${config.url}/${next}/`;
+        ? t('editor.address_fixed', { url: `${siteUrl()}/${next}/` })
+        : `${siteUrl()}/${next}/`;
     }
 
     function load(data: { slug: string; title: string; nav_order: number | null; body: string }) {
@@ -138,7 +138,7 @@ if (!isNew && !isSlug(param)) return Astro.redirect('/pages');
       $('page-title').textContent = data.title;
       document.title = `${data.title} · Lichtval`;
       const view = document.getElementById('view') as HTMLAnchorElement | null;
-      if (view) view.href = `${config.url}/${data.slug}/`;
+      if (view) view.href = `${siteUrl()}/${data.slug}/`;
       savedState = JSON.stringify(payload());
       changed();
     }
@@ -202,7 +202,7 @@ if (!isNew && !isSlug(param)) return Astro.redirect('/pages');
         const result = await postJson('/api/pages/save', data);
         if (result.created) {
           savedState = JSON.stringify(payload());
-          location.href = `/pages/${result.slug}?saved=1`;
+          go(`/pages/${result.slug}?saved=1`);
           return;
         }
         load(await api(`/api/pages/${result.slug}`));
@@ -220,7 +220,7 @@ if (!isNew && !isSlug(param)) return Astro.redirect('/pages');
       try {
         await postJson('/api/pages/delete', { slug });
         savedState = JSON.stringify(payload());
-        location.href = '/pages';
+        go('/pages');
       } catch (err) {
         showError((err as Error).message);
       }

@@ -1,10 +1,11 @@
 /**
  * Interface texts in English and Dutch. The admin speaks the site's language
- * (lichtval.config.json). Placeholders look like {name}.
- * Used on the server and in the browser.
+ * (a site setting). Placeholders look like {name}.
+ * Used on the server and in the browser: on the server the middleware sets
+ * the language for each request; in the browser it is the page's lang.
  */
 
-import { config } from './config.ts';
+import type { Language } from './config.ts';
 
 const en = {
   'nav.work': 'Work',
@@ -149,7 +150,7 @@ const en = {
 
   'error.not_logged_in': 'You are not logged in. Log in again.',
   'error.login_expired': 'Your login has expired. Log in again.',
-  'error.repo_not_found': 'The site repository was not found, or the admin\'s token has no access to it. Check repo in lichtval.config.json and the token\'s repository access.',
+  'error.repo_not_found': 'The site repository was not found, or the admin\'s token has no access to it. Check GITHUB_REPO and the token\'s repository access.',
   'error.no_write': 'The admin\'s token may not change this site. Give it Contents: Read and write.',
   'error.github': 'GitHub returned an error ({status}). Try again.',
   'error.other_site': 'Request from another website refused.',
@@ -176,7 +177,15 @@ const en = {
   'login.wrong_password': 'That password is not right.',
   'login.too_many': 'Too many attempts. Wait a few minutes and try again.',
   'login.missing_title': 'The admin is not set up yet',
-  'login.missing_text': 'These settings are missing on the server: {names}. See docs/setup.md in the repository.',
+  'login.missing_text': 'Almost there. Add these settings where the admin runs:',
+  'login.help_token': 'A GitHub token for only this site\'s repository, with the permission Contents: Read and write.',
+  'login.help_token_link': 'Make a token on GitHub',
+  'login.help_repo': 'The site\'s repository on GitHub, as owner/name, for example ries/portfolio.',
+  'login.help_password': 'A password for the admin, of at least 12 characters. (Or the login by e-mail: SMTP_URL, EDITORS and ADMIN_URL.)',
+  'login.help_mail': 'Needed for the login by e-mail.',
+  'login.where_netlify': 'In Netlify: Project configuration → Environment variables. Then start a new deploy (Deploys → Trigger deploy), so the admin sees them.',
+  'login.where_server': 'Set them where the admin runs, such as Coolify or docker run, and restart the admin.',
+  'login.guide': 'The full guide',
   'login.verify_title': 'Log in as {name}',
   'login.verify_button': 'Log in',
   'login.link_invalid': 'This link has expired or was already used.',
@@ -219,6 +228,21 @@ const en = {
   'error.address_taken': 'The address "{slug}" is already used by a series or page. Choose another title.',
   'error.page_missing': 'This page does not exist (any more).',
 
+  'settings.language': 'Language',
+  'settings.language_hint': 'Of the texts on the site and of this admin.',
+  'settings.site_url': 'Address of the site',
+  'settings.site_url_hint': 'For links in search engines and when the site is shared, e.g. https://www.example.com.',
+  'settings.site_url_detected': 'Found automatically: {url}. Only fill this in for another address, such as your own domain.',
+  'error.bad_url': 'This is not a valid web address. Start it with https://.',
+  'error.no_repo': 'The admin does not know which repository to write to yet (GITHUB_REPO). See docs/setup.md.',
+  'welcome.title': 'Welcome to Lichtval',
+  'welcome.intro': 'A few things before you start. You can change all of them later under Settings.',
+  'welcome.name': 'Your name, or the name of the site',
+  'welcome.name_hint': 'Shown at the top of every page.',
+  'welcome.remove_demo': 'Remove the example series and texts',
+  'welcome.remove_demo_hint': 'Three series with generated pictures, and the example text on the About page.',
+  'welcome.start': 'Start',
+  'commit.welcome': 'Set up the site',
 };
 
 type Key = keyof typeof en;
@@ -366,7 +390,7 @@ const nl: Record<Key, string> = {
 
   'error.not_logged_in': 'Je bent niet ingelogd. Log opnieuw in.',
   'error.login_expired': 'Je login is verlopen. Log opnieuw in.',
-  'error.repo_not_found': 'De repository van de site is niet gevonden, of het token van de beheeromgeving heeft er geen toegang toe. Controleer repo in lichtval.config.json en de repository-toegang van het token.',
+  'error.repo_not_found': 'De repository van de site is niet gevonden, of het token van de beheeromgeving heeft er geen toegang toe. Controleer GITHUB_REPO en de repository-toegang van het token.',
   'error.no_write': 'Het token van de beheeromgeving mag de site niet wijzigen. Geef het Contents: Read and write.',
   'error.github': 'GitHub gaf een fout ({status}). Probeer het nog een keer.',
   'error.other_site': 'Verzoek van een andere website geweigerd.',
@@ -393,7 +417,15 @@ const nl: Record<Key, string> = {
   'login.wrong_password': 'Dat wachtwoord klopt niet.',
   'login.too_many': 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.',
   'login.missing_title': 'De beheeromgeving is nog niet ingesteld',
-  'login.missing_text': 'Deze instellingen ontbreken op de server: {names}. Zie docs/setup.md in de repository.',
+  'login.missing_text': 'Bijna klaar. Voeg deze instellingen toe waar de beheeromgeving draait:',
+  'login.help_token': 'Een GitHub-token voor alleen de repository van deze site, met de rechten Contents: Read and write.',
+  'login.help_token_link': 'Maak een token op GitHub',
+  'login.help_repo': 'De repository van de site op GitHub, als eigenaar/naam, bijvoorbeeld ries/portfolio.',
+  'login.help_password': 'Een wachtwoord voor de beheeromgeving, van minstens 12 tekens. (Of inloggen per e-mail: SMTP_URL, EDITORS en ADMIN_URL.)',
+  'login.help_mail': 'Nodig om in te loggen per e-mail.',
+  'login.where_netlify': 'In Netlify: Project configuration → Environment variables. Start daarna een nieuwe deploy (Deploys → Trigger deploy), zodat de beheeromgeving ze ziet.',
+  'login.where_server': 'Zet ze waar de beheeromgeving draait, zoals in Coolify of bij docker run, en herstart de beheeromgeving.',
+  'login.guide': 'De volledige handleiding',
   'login.verify_title': 'Inloggen als {name}',
   'login.verify_button': 'Inloggen',
   'login.link_invalid': 'Deze link is verlopen of al gebruikt.',
@@ -436,15 +468,39 @@ const nl: Record<Key, string> = {
   'error.address_taken': 'Het webadres "{slug}" wordt al gebruikt door een serie of pagina. Kies een andere titel.',
   'error.page_missing': 'Deze pagina bestaat niet (meer).',
 
+  'settings.language': 'Taal',
+  'settings.language_hint': 'Van de teksten op de site en van deze beheeromgeving.',
+  'settings.site_url': 'Adres van de site',
+  'settings.site_url_hint': 'Voor links in zoekmachines en als de site gedeeld wordt, bijvoorbeeld https://www.voorbeeld.nl.',
+  'settings.site_url_detected': 'Automatisch gevonden: {url}. Vul dit alleen in voor een ander adres, zoals je eigen domein.',
+  'error.bad_url': 'Dit is geen geldig webadres. Begin met https://.',
+  'error.no_repo': 'De beheeromgeving weet nog niet naar welke repository ze moet schrijven (GITHUB_REPO). Zie docs/setup.md.',
+  'welcome.title': 'Welkom bij Lichtval',
+  'welcome.intro': 'Eerst een paar dingen. Je kunt ze later allemaal aanpassen onder Instellingen.',
+  'welcome.name': 'Je naam, of de naam van de site',
+  'welcome.name_hint': 'Staat bovenaan elke pagina.',
+  'welcome.remove_demo': 'Verwijder de voorbeeldseries en -teksten',
+  'welcome.remove_demo_hint': 'Drie series met gegenereerde beelden, en de voorbeeldtekst op de pagina Over.',
+  'welcome.start': 'Beginnen',
+  'commit.welcome': 'Site ingesteld',
 };
 
 export type TextKey = Key;
-const texts: Record<Key, string> = config.language === 'nl' ? nl : en;
+// One site has one language, so one setting for the whole server is enough.
+let serverLanguage: Language = 'en';
+export function setLanguage(language: Language) {
+  serverLanguage = language === 'nl' ? 'nl' : 'en';
+}
+export function language(): Language {
+  if (typeof document !== 'undefined') return document.documentElement.lang === 'nl' ? 'nl' : 'en';
+  return serverLanguage;
+}
 
 export function t(key: Key, vars: Record<string, string | number> = {}) {
+  const texts: Record<Key, string> = language() === 'nl' ? nl : en;
   return texts[key].replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
 }
 
 export const count = (n: number) => (n === 1 ? t('common.photo') : t('common.photos', { count: n }));
 
-export const locale = config.language === 'nl' ? 'nl-NL' : 'en-GB';
+export const locale = () => (language() === 'nl' ? 'nl-NL' : 'en-GB');

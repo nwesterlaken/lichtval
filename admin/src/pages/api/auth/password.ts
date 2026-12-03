@@ -4,13 +4,13 @@ import { AdminError } from '../../../lib/errors.ts';
 import { t } from '../../../lib/i18n.ts';
 import { assertSameOrigin, handle, json, readJson } from '../../../lib/server.ts';
 
-const attempts = new Limiter(10, 15 * 60_000);
+const attempts = new Limiter('password', 10, 15 * 60_000);
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   let next = '/series';
   const result = await handle(async () => {
     assertSameOrigin(request);
-    if (!attempts.allow(clientAddress || 'unknown')) throw new AdminError(429, t('login.too_many'));
+    if (!(await attempts.allow(clientAddress || 'unknown'))) throw new AdminError(429, t('login.too_many'));
     const body = await readJson(request);
     if (!checkPassword(body.password)) throw new AdminError(401, t('login.wrong_password'));
     next = safeNext(body.next);

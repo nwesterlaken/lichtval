@@ -5,6 +5,10 @@ import path from 'node:path';
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import {
   deletePage,
+  demoSeries,
+  finishWelcome,
+  hasDemo,
+  validateWelcome,
   deleteSeries,
   listPages,
   readPage,
@@ -252,6 +256,55 @@ describe('order and settings', () => {
     assert.equal(saved.logo, '/images/logo.png');
     assert.throws(() => validateSettings({ ...current, theme: 'purple' }), AdminError);
     assert.throws(() => validateSettings({ ...current, social: { instagram: 'javascript:alert(1)' } }), AdminError);
+  });
+
+  test('language and address are settings too', async () => {
+    const current = await readSettings(store);
+    assert.equal(current.language, 'en', 'English when not set');
+    assert.equal(current.site_url, '');
+    await saveSettings(store, validateSettings({ ...current, language: 'nl', site_url: 'https://www.example.com/' }));
+    const saved = JSON.parse(github.files()['content/_data/settings.json']);
+    assert.equal(saved.language, 'nl');
+    assert.equal(saved.site_url, 'https://www.example.com', 'without the slash at the end');
+    assert.equal(validateSettings({ ...current, site_url: 'https://name.github.io/repo/' }).site_url, 'https://name.github.io/repo');
+    assert.equal(validateSettings({ ...current, site_url: '' }).site_url, '');
+    for (const bad of ['javascript:alert(1)', 'www.example.com', 'https://example.com/?x=1', 'ftp://example.com']) {
+      assert.throws(() => validateSettings({ ...current, site_url: bad }), AdminError, bad);
+    }
+    assert.throws(() => validateSettings({ ...current, language: 'de' }), AdminError);
+  });
+});
+
+describe('welcome', () => {
+  test('sets name, language and address, removes the examples, and is shown once', async () => {
+    assert.ok(demoSeries.includes('harbour-2024'), 'the seed uses two of the example series');
+    assert.equal(await hasDemo(store), true);
+    await finishWelcome(store, validateWelcome({ site_title: 'Ries Westerlaken', language: 'nl', site_url: '', remove_demo: true }));
+    const files = github.files();
+    const settings = JSON.parse(files['content/_data/settings.json']);
+    assert.equal(settings.site_title, 'Ries Westerlaken');
+    assert.equal(settings.footer_text, 'Ries Westerlaken');
+    assert.equal(settings.language, 'nl');
+    assert.equal(settings.welcome, undefined);
+    assert.equal(settings.logo, '/images/logo.png', 'other keys are kept');
+    assert.equal(files['content/series/harbour-2024.md'], undefined);
+    assert.equal(files['content/images/harbour-2024/a.jpg'], undefined);
+    assert.ok(files['content/series/new-2025.md'], 'own series stay');
+    assert.deepEqual(JSON.parse(files['content/_data/order.json']).series, ['gone-2020']);
+    assert.match(files['content/pages/about.md'], /title: Over mij/);
+    assert.equal(github.commits.size, 2, 'one commit after the initial one');
+    assert.equal(await hasDemo(store), false);
+  });
+
+  test('can keep the examples', async () => {
+    await finishWelcome(store, validateWelcome({ site_title: 'Me', language: 'en', site_url: 'https://me.example', remove_demo: false }));
+    assert.ok(github.files()['content/series/harbour-2024.md']);
+    assert.equal(JSON.parse(github.files()['content/_data/settings.json']).site_url, 'https://me.example');
+  });
+
+  test('needs a name and a known language', () => {
+    assert.throws(() => validateWelcome({ site_title: ' ', language: 'en' }), AdminError);
+    assert.throws(() => validateWelcome({ site_title: 'Me', language: 'fr' }), AdminError);
   });
 });
 

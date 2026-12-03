@@ -1,6 +1,6 @@
 {
   "name": "lichtval",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Open source photo portfolio for photographers who work in series",
   "license": "MIT",
   "private": true,
@@ -15,8 +15,7 @@
   "scripts": {
     "start": "eleventy --serve",
     "build": "eleventy",
-    "check": "node scripts/check-site.mjs",
-    "setup": "node scripts/setup.mjs"
+    "check": "node scripts/check-site.mjs"
   },
   "dependencies": {
     "@11ty/eleventy-img": "^7.1.1",

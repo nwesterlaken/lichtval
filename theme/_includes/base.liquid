@@ -32,11 +32,14 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ title | default: site_title }}">
     <meta property="og:description" content="{{ description | default: site_desc }}">
-    {% if coverImage %}
-      <meta property="og:image" content="{{ site.url }}{% imageUrl coverImage, 1200, "jpeg" %}">
+    {%- comment %} Absolute addresses only when the site's address is known. {% endcomment %}
+    {% if site.url != "" %}
+      {% if coverImage %}
+        <meta property="og:image" content="{{ site.url }}{% imageUrl coverImage, 1200, "jpeg" %}">
+      {% endif %}
+      <meta property="og:url" content="{{ site.url }}{{ page.url }}">
+      <link rel="canonical" href="{{ site.url }}{{ page.url }}">
     {% endif %}
-    <meta property="og:url" content="{{ site.url }}{{ page.url }}">
-    <link rel="canonical" href="{{ site.url }}{{ page.url }}">
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 

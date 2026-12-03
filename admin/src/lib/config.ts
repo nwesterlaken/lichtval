@@ -1,21 +1,10 @@
 /**
- * Site configuration (lichtval.config.json in the repository root) and the
- * places where content lives. The paths match the Eleventy theme.
+ * Where content lives (the paths match the Eleventy theme), and the choices
+ * the settings offer. Used on the server and in the browser.
  */
 
-import siteConfig from '../../../lichtval.config.json' with { type: 'json' };
-
 export type Language = 'en' | 'nl';
-
-export const config = {
-  url: String(siteConfig.url || '').replace(/\/$/, ''),
-  language: (siteConfig.language === 'nl' ? 'nl' : 'en') as Language,
-  repo: {
-    owner: siteConfig.repo.owner,
-    name: siteConfig.repo.name,
-    branch: siteConfig.repo.branch || 'main',
-  },
-};
+export const languages: Language[] = ['en', 'nl'];
 
 export const paths = {
   series: 'content/series',

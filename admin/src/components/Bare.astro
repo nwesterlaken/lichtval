@@ -2,7 +2,7 @@
 // A small centred card for the login pages, in the same style as the admin.
 import '@fontsource-variable/inter';
 import '../styles/admin.css';
-import { config } from '../lib/config.ts';
+import { u } from '../lib/base.ts';
 
 interface Props {
   title: string;
@@ -11,13 +11,13 @@ const { title } = Astro.props;
 ---
 
 <!doctype html>
-<html lang={config.language}>
+<html lang={Astro.locals.site.language} data-base={u('')}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>{title} · Lichtval</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={u('/favicon.svg')} type="image/svg+xml" />
   </head>
   <body class="bare">
     <main class="bare-card">

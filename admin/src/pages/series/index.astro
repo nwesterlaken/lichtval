@@ -1,11 +1,12 @@
 ---
+import { u } from '../../lib/base.ts';
 import Shell from '../../components/Shell.astro';
 import { t } from '../../lib/i18n.ts';
 ---
 
 <Shell title={t('overview.title')} active="series">
   <Fragment slot="actions">
-    <a class="button" href="/series/new">{t('overview.new')}</a>
+    <a class="button" href={u('/series/new')}>{t('overview.new')}</a>
   </Fragment>
 
   <main id="main">
@@ -62,6 +63,7 @@ import { t } from '../../lib/i18n.ts';
   <script>
     import { $, api, escapeHtml, isLocal, postJson } from '../../scripts/api.ts';
     import { count, t } from '../../lib/i18n.ts';
+    import { u } from '../../lib/base.ts';
 
     type Serie = { slug: string; title: string; year: string; draft: boolean; photos: number; coverSha: string | null };
 
@@ -93,7 +95,7 @@ import { t } from '../../lib/i18n.ts';
         const li = document.createElement('li');
         li.className = 'serie';
         li.draggable = true;
-        const thumb = s.coverSha ? `style="background-image:url('/api/thumb?sha=${s.coverSha}')"` : '';
+        const thumb = s.coverSha ? `style="background-image:url('${u(`/api/thumb?sha=${s.coverSha}`)}')"` : '';
         const badges =
           (s.draft ? `<span class="badge badge--draft">${t('common.draft')}</span>` : '') +
           (!chosen.has(s.slug) ? `<span class="badge badge--new" title="${t('overview.new_hint')}">${t('common.new')}</span>` : '');
@@ -102,7 +104,7 @@ import { t } from '../../lib/i18n.ts';
           <span class="handle" title="${t('overview.drag')}" aria-hidden="true">⠿</span>
           <span class="nr">${i + 1}</span>
           <span class="thumb" ${thumb}></span>
-          <a class="info" href="/series/${s.slug}">
+          <a class="info" href="${u(`/series/${s.slug}`)}">
             <span class="title">${title}${badges}</span>
             <span class="meta">${escapeHtml(s.year)} · ${count(s.photos)}</span>
           </a>
