@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.0 (2026-12-03)
+
+Online without a GitHub App: one token on the server, and a login of the admin's own.
+
+### Admin
+
+- Own login: one shared password (`ADMIN_PASSWORD`), or a link by e-mail for each editor (`EDITORS`,
+  `SMTP_URL`). Editors need no GitHub account. Links work once for 15 minutes; logins last 30 days.
+- The admin writes to GitHub with one fine-grained token (`GITHUB_TOKEN`). With the e-mail login the editor is
+  the author of each commit.
+- Own pages editor instead of Keystatic: title, place in the menu, Markdown with a toolbar and a preview.
+  Unknown fields in a page are kept.
+- New series and pages may not take an address that a series, a page or the site itself already uses.
+- The login page says which settings are missing on the server.
+- Log out in the menu.
+
+### Setup
+
+- `npm run setup` sets the name, address, language and repository, and can remove the demo content.
+- `npm run mock-github` in `admin/` runs a fake GitHub, to try the online admin without a token.
+
+### Removed
+
+- Keystatic, the GitHub App and its settings (`KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`,
+  `KEYSTATIC_SECRET`). See [docs/setup.md](docs/setup.md#4-put-the-admin-online) for the new settings.
+
 ## 0.1.0 (2026-12-02)
 
 First public version, generalised from the portfolio of photographer Ries Westerlaken.

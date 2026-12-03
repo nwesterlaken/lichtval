@@ -25,15 +25,21 @@ comes from `content/`. Images go through `@11ty/eleventy-img` into `_site/img/` 
 
 **The admin** (`admin/`) is an Astro server.
 
-- `src/lib/content.ts` holds the rules for series, order and settings. It works on a `Store`
+- `src/lib/content.ts` holds the rules for series, pages, order and settings. It works on a `Store`
   (`src/lib/store.ts`): `GitHubStore` in production, `LocalStore` for `npm run dev`. Add a rule here, and it
   works for both.
 - `src/pages/api/` are thin HTTP wrappers around those functions. They check the input and who is asking.
-- `src/pages/*.astro` are the screens. They share `components/Shell.astro`, which copies Keystatic's look so the
-  admin feels like one application.
-- Keystatic (`keystatic.config.ts`) handles only text pages and the GitHub login.
-  `public/lichtval-extras.js` adds the admin's own menu items to Keystatic's interface.
-- `test/` tests `content.ts` against an in-memory GitHub (`test/mock-github.ts`) and in local mode.
+- `src/pages/*.astro` are the screens. They share `components/Shell.astro` and `styles/admin.css`.
+- `src/lib/auth.ts` is the login: signed session cookies, one-time e-mail links, the password check and rate
+  limits. `src/middleware.ts` sends everyone without a session to `/login`. Local mode has no login.
+- `test/` tests `content.ts` and `auth.ts` against an in-memory GitHub (`test/mock-github.ts`) and in local
+  mode. `npm run mock-github` serves that fake GitHub on port 4999, so you can run the online admin:
+
+  ```sh
+  npm run mock-github &
+  npm run build
+  GITHUB_API_URL=http://localhost:4999 GITHUB_TOKEN=test-token ADMIN_PASSWORD=test npm start
+  ```
 
 ## Things to keep in mind
 
@@ -42,6 +48,8 @@ comes from `content/`. Images go through `@11ty/eleventy-img` into `_site/img/` 
 - **One save, one commit.** The admin writes all changes of a save in one commit and retries on a conflict.
 - **Both languages.** Every text in the admin is in `admin/src/lib/i18n.ts` and every text on the site in
   `theme/strings.json`, in English and Dutch. Add both; a missing Dutch text is fine to mark in the PR.
+- **Secrets stay on the server.** The token, passwords and SMTP details come from the environment, never from
+  the repository or the browser.
 - **Plain language.** The admin is for photographers. Say "photo" and "series", not "asset" and "entry".
 - **Previews follow the theme.** When a layout, background or typeface changes, run
   `node scripts/make-previews.mjs` so the admin's example pictures match.

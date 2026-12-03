@@ -30,14 +30,15 @@ Your photos and texts stay plain files in your own GitHub repository. No databas
 - Photos keep their own file name (`content/images/<series>/<name>.jpg`), so the repository stays readable.
 - One overview of all series in site order, to reorder by dragging.
 - Settings with example pictures of every choice.
-- Text pages (such as "About") in [Keystatic](https://keystatic.com).
-- Every save is one commit, made as the person who is logged in. If two people save at the same moment,
-  the second change is rebuilt on top of the first.
+- Text pages (such as "About") in Markdown, with a preview and a place in the menu.
+- Editors log in with a password or a link by e-mail. They need no GitHub account.
+- Every save is one commit, with the editor as author. If two people save at the same moment, the second
+  change is rebuilt on top of the first.
 
 ## How it works
 
 ```
-You ──► admin (Astro + Keystatic) ──► GitHub: one commit per save ──► your host rebuilds the site (Eleventy)
+You ──► admin (Astro) ──► GitHub: one commit per save ──► your host rebuilds the site (Eleventy)
                                                                          │
                                                                          ▼
                                                               static HTML, images, fonts
@@ -47,8 +48,8 @@ You ──► admin (Astro + Keystatic) ──► GitHub: one commit per save �
 |---|---|
 | `content/` | Your series, pages, photos, settings and order. The only folder you change. |
 | `theme/` | The Eleventy theme: layouts, CSS, translations. |
-| `admin/` | The admin: an Astro server with its own pages and Keystatic. |
-| `scripts/` | Checks after the build, image pruning, the preview pictures for the admin. |
+| `admin/` | The admin: a small Astro server with its own login. |
+| `scripts/` | Setup, checks after the build, image pruning, the preview pictures for the admin. |
 | `lichtval.config.json` | Site address, language, and the GitHub repository the admin writes to. |
 
 Content and code are separate, so updating Lichtval never touches your photos or texts.
@@ -76,18 +77,20 @@ npm run dev                  # the admin on http://localhost:4321
 
 The full guide is in [docs/setup.md](docs/setup.md). In short:
 
-1. Make your own copy of this repository and set your address, language and repository in
-   `lichtval.config.json`. Replace the demo content in `content/`.
+1. Make your own copy of this repository and run `npm run setup`: it asks for your name, address and
+   language, and removes the demo content if you want.
 2. **Host the site**: GitHub Pages (a workflow is included), a Docker host such as Coolify, or any static host
    (`npm run build`, publish `_site`).
-3. **Host the admin**: a small Node server (Docker image included) with a GitHub App for the login.
-4. Invite the people who edit as collaborators on the repository.
+3. **Make one GitHub token** with access to only your site repository (Contents: Read and write).
+4. **Host the admin**: a small Node server (Docker image included) with the token and a password, or with
+   e-mail login for each editor.
 
 ## Development
 
 ```sh
 npm run build && npm run check      # the site, then a check for broken links and missing photos
 cd admin && npm test                # admin tests, against a mock GitHub API
+cd admin && npm run mock-github     # a fake GitHub on :4999, to run the online admin without a token
 node scripts/make-previews.mjs      # remake the admin's example pictures (needs Playwright)
 ```
 
@@ -102,18 +105,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how the parts fit together and what t
 
 ## Roadmap
 
-- A login by e-mail link, so editors need no GitHub account.
 - Image storage outside git for very large portfolios.
 - More layouts; a page for news or exhibitions; print enquiries.
-- One-step setup of a new site.
+- Optionally, "log in with GitHub" next to the password and e-mail login.
+
+Done in 0.2: own login by password or e-mail link, a pages editor, and `npm run setup`.
 
 ## Credits
 
 Lichtval started as the portfolio of photographer [Ries Westerlaken](https://rieswesterlaken.nl) and was
 generalised so anyone can use it. The demo photos are generated abstract images, free to use.
 
-Built with [Eleventy](https://www.11ty.dev), [Astro](https://astro.build), [Keystatic](https://keystatic.com)
-and [sharp](https://sharp.pixelplumbing.com). Typefaces from [Fontsource](https://fontsource.org).
+Built with [Eleventy](https://www.11ty.dev), [Astro](https://astro.build), [markdown-it](https://github.com/markdown-it/markdown-it),
+[Nodemailer](https://nodemailer.com) and [sharp](https://sharp.pixelplumbing.com). Typefaces from [Fontsource](https://fontsource.org).
 
 ## License
 

@@ -1,5 +1,8 @@
 # Lichtval: plan for 0.1
 
+> Kept for history. Since 0.2 the admin has its own login and pages editor, and Keystatic and the GitHub App
+> are gone. See the README for the current state and roadmap.
+
 Lichtval is an open source photo portfolio for photographers who work in series. It started as the
 site of photographer Ries Westerlaken and is generalised here so anyone can use it.
 
