@@ -15,7 +15,8 @@
   "scripts": {
     "start": "eleventy --serve",
     "build": "eleventy",
-    "check": "node scripts/check-site.mjs"
+    "check": "node scripts/check-site.mjs",
+    "setup": "node scripts/setup.mjs"
   },
   "dependencies": {
     "@11ty/eleventy-img": "^7.1.1",
