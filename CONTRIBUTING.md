@@ -31,15 +31,27 @@ comes from `content/`. Images go through `@11ty/eleventy-img` into `_site/img/` 
 - `src/pages/api/` are thin HTTP wrappers around those functions. They check the input and who is asking.
 - `src/pages/*.astro` are the screens. They share `components/Shell.astro` and `styles/admin.css`.
 - `src/lib/auth.ts` is the login: signed session cookies, one-time e-mail links, the password check and rate
-  limits. `src/middleware.ts` sends everyone without a session to `/login`. Local mode has no login.
+  limits. Used links and attempts are kept in `src/lib/kv.ts`: memory on a Node server, Netlify Blobs on
+  Netlify. `src/middleware.ts` sends everyone without a session to `/login`, and a fresh copy to `/welcome`.
+  Local mode has no login.
+- `src/lib/site.ts` finds the repository (`GITHUB_REPO`, or on Netlify what the build was told, see
+  `src/lib/build-info.ts`) and reads the site's language and address from `content/_data/settings.json`.
+- **The admin may live under a path.** On Netlify it is at `/admin`. Write paths from the admin's root
+  (`'/series'`, `'/api/pages'`) and wrap links and redirects in `u()` from `src/lib/base.ts`; `api()` and
+  `go()` in `src/scripts/api.ts` do that for you.
 - `test/` tests `content.ts` and `auth.ts` against an in-memory GitHub (`test/mock-github.ts`) and in local
   mode. `npm run mock-github` serves that fake GitHub on port 4999, so you can run the online admin:
 
   ```sh
   npm run mock-github &
   npm run build
-  GITHUB_API_URL=http://localhost:4999 GITHUB_TOKEN=test-token ADMIN_PASSWORD=test npm start
+  GITHUB_API_URL=http://localhost:4999 GITHUB_TOKEN=test-token GITHUB_REPO=owner/site \
+    ADMIN_PASSWORD='a long test password' npm start
   ```
+
+**On Netlify**, `scripts/netlify-build.mjs` builds the site, builds the admin with Astro's Netlify adapter (base
+`/admin`), and moves the admin's function next to the site, answering only below `/admin`. CI runs this build
+too. `scripts/netlify-ignore.mjs` skips builds that are not needed when Netlify hosts only the admin.
 
 ## Things to keep in mind
 
