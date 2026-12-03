@@ -118,7 +118,7 @@ const thisYear = new Date().getFullYear();
   </style>
 
   <script>
-    import { $, LoginNeeded, api, choiceGroup, ensureLogin, escapeHtml, isLocal, postJson, showLogin } from '../../scripts/api.ts';
+    import { $, api, choiceGroup, escapeHtml, isLocal, postJson } from '../../scripts/api.ts';
     import { resizePhoto } from '../../scripts/resize.ts';
     import { config } from '../../lib/config.ts';
     import { locale, t } from '../../lib/i18n.ts';
@@ -263,8 +263,7 @@ const thisYear = new Date().getFullYear();
         item.failed = false;
       } catch (err) {
         item.failed = true;
-        if (err instanceof LoginNeeded) showLogin(form);
-        else showError((err as Error).message);
+        showError((err as Error).message);
       } finally {
         uploading--;
         uploaded++;
@@ -434,7 +433,6 @@ const thisYear = new Date().getFullYear();
         load(await api(`/api/series/${result.slug}`));
         setStatus(t(isLocal ? 'common.saved_local' : 'common.saved_live'), true);
       } catch (err) {
-        if (err instanceof LoginNeeded) return showLogin(form);
         showError((err as Error).message);
         setStatus('');
       } finally {
@@ -450,7 +448,6 @@ const thisYear = new Date().getFullYear();
         savedState = JSON.stringify(payload()); // nothing left to lose
         location.href = '/series';
       } catch (err) {
-        if (err instanceof LoginNeeded) return showLogin(form);
         showError((err as Error).message);
       }
     });
@@ -461,7 +458,6 @@ const thisYear = new Date().getFullYear();
 
     (async () => {
       try {
-        if (!(await ensureLogin())) return showLogin(form, $('loading'));
         if (!slug) {
           layout.set('default');
           savedState = JSON.stringify(payload());
@@ -476,7 +472,6 @@ const thisYear = new Date().getFullYear();
           history.replaceState(null, '', location.pathname);
         }
       } catch (err) {
-        if (err instanceof LoginNeeded) return showLogin(form, $('loading'));
         showError((err as Error).message);
       } finally {
         $('loading').hidden = true;

@@ -5,7 +5,7 @@
  */
 
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-import { choices, paths, toRepoPath, toSitePath } from './config.ts';
+import { choices, paths, reservedSlugs, toRepoPath, toSitePath } from './config.ts';
 import { AdminError } from './errors.ts';
 import { t } from './i18n.ts';
 import { isYear, isSlug, seriesSlug, slugify } from './slug.ts';
@@ -28,6 +28,14 @@ function joinFrontmatter({ data, body }: Frontmatter) {
 }
 
 const seriesFile = (slug: string) => `${paths.series}/${slug}.md`;
+const pageFile = (slug: string) => `${paths.pages}/${slug}.md`;
+
+/** Series and pages share the site's addresses: /<slug>/. */
+function assertAddressFree(snap: Snapshot, slug: string) {
+  if (reservedSlugs.includes(slug) || snap.files.has(seriesFile(slug)) || snap.files.has(pageFile(slug))) {
+    throw new AdminError(409, t('error.address_taken', { slug }));
+  }
+}
 const imageDir = (slug: string) => `${paths.images}/${slug}/`;
 
 async function readOrder(store: Store, snap: Snapshot): Promise<string[]> {
@@ -236,6 +244,7 @@ export async function saveSeries(store: Store, input: SaveSeriesInput) {
     const slug = input.slug ?? seriesSlug(input.title, input.year);
     const existing = await store.read(snap, seriesFile(slug));
     if (isNew && existing) throw new AdminError(409, t('error.series_exists', { slug }));
+    if (isNew) assertAddressFree(snap, slug);
     if (!isNew && !existing) throw new AdminError(404, t('error.series_missing'));
 
     // Unknown fields (added by hand, or by a later version) are kept.
@@ -389,6 +398,89 @@ export async function saveSettings(store: Store, settings: Settings) {
       changes: [{ path: paths.settings, content: JSON.stringify(merged, null, 2) + '\n' }],
       message: t('commit.settings'),
       result: { saved: true },
+    };
+  });
+}
+
+// --- Pages ---
+
+export type PageSummary = { slug: string; title: string; nav_order: number | null };
+export type PageDetail = PageSummary & { body: string };
+
+const navOrder = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export async function listPages(store: Store): Promise<PageSummary[]> {
+  const snap = await store.snapshot();
+  const files = [...snap.files.keys()].filter((p) => p.startsWith(`${paths.pages}/`) && p.endsWith('.md'));
+  const pages = await Promise.all(
+    files.map(async (file) => {
+      const slug = file.slice(paths.pages.length + 1, -3);
+      const { data } = splitFrontmatter((await store.read(snap, file)) || '');
+      return { slug, title: String(data.title || slug), nav_order: navOrder(data.nav_order) };
+    })
+  );
+  // Menu pages first, in menu order; then the rest by title.
+  return pages.sort(
+    (a, b) => (a.nav_order ?? Infinity) - (b.nav_order ?? Infinity) || a.title.localeCompare(b.title)
+  );
+}
+
+export async function readPage(store: Store, slug: string): Promise<PageDetail> {
+  const snap = await store.snapshot();
+  const text = await store.read(snap, pageFile(slug));
+  if (!text) throw new AdminError(404, t('error.page_missing'));
+  const { data, body } = splitFrontmatter(text);
+  return { slug, title: String(data.title || ''), nav_order: navOrder(data.nav_order), body: body.replace(/^\n+/, '') };
+}
+
+export type SavePageInput = { slug: string | null; title: string; nav_order: number | null; body: string };
+
+const MAX_BODY = 100_000;
+
+export function validatePageInput(body: any): SavePageInput {
+  const bad = () => new AdminError(400, t('error.bad_request'));
+  if (!body || typeof body !== 'object') throw bad();
+  const slug = body.slug === null || body.slug === undefined ? null : body.slug;
+  if (slug !== null && (typeof slug !== 'string' || !isSlug(slug))) throw bad();
+  if (typeof body.title !== 'string' || body.title.length > MAX_TEXT) throw bad();
+  const title = body.title.trim();
+  if (!slugify(title)) throw new AdminError(400, t('editor.need_title'));
+  const order = body.nav_order;
+  if (order !== null && order !== undefined && !(Number.isInteger(order) && order >= 0 && order < 1000)) throw bad();
+  if (typeof body.body !== 'string' || body.body.length > MAX_BODY) throw bad();
+  return { slug, title, nav_order: order ?? null, body: body.body.replace(/\r\n/g, '\n') };
+}
+
+export async function savePage(store: Store, input: SavePageInput) {
+  return commitWithRetry(store, async (snap) => {
+    const isNew = input.slug === null;
+    const slug = input.slug ?? slugify(input.title);
+    const existing = await store.read(snap, pageFile(slug));
+    if (isNew) assertAddressFree(snap, slug);
+    else if (!existing) throw new AdminError(404, t('error.page_missing'));
+
+    // Unknown fields are kept, after the ones the admin edits.
+    const doc: Frontmatter = existing ? splitFrontmatter(existing) : { data: {}, body: '' };
+    const { title: _t, nav_order: _n, ...rest } = doc.data;
+    const data = { title: input.title, ...(input.nav_order !== null ? { nav_order: input.nav_order } : {}), ...rest };
+    const body = input.body.trim() ? `${input.body.trim()}\n` : '';
+    return {
+      changes: [{ path: pageFile(slug), content: joinFrontmatter({ data, body }) }],
+      message: t(isNew ? 'commit.new_page' : 'commit.update_page', { title: input.title }),
+      result: { slug, created: isNew },
+    };
+  });
+}
+
+export async function deletePage(store: Store, slug: string) {
+  return commitWithRetry(store, async (snap) => {
+    const text = await store.read(snap, pageFile(slug));
+    if (!text) throw new AdminError(404, t('error.page_missing'));
+    const { data } = splitFrontmatter(text);
+    return {
+      changes: [{ path: pageFile(slug), delete: true as const }],
+      message: t('commit.delete_page', { title: String(data.title || slug) }),
+      result: { slug },
     };
   });
 }

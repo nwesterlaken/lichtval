@@ -1,27 +1,17 @@
-// Browser side of the admin: login through Keystatic's cookie, JSON calls to
-// the admin's API, and small helpers shared by the pages.
+// Browser side of the admin: JSON calls to the admin's API, and small
+// helpers shared by the pages.
 
 export const isLocal = import.meta.env.PUBLIC_LICHTVAL_STORAGE === 'local';
 
-function hasToken() {
-  return document.cookie.split(';').some((c) => c.trim().startsWith('keystatic-gh-access-token='));
+/** Back to the login page, and afterwards back here. */
+function toLogin(): Promise<never> {
+  location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+  return new Promise(() => {});
 }
 
-/** Same refresh as Keystatic does when its token expired. */
-export async function ensureLogin() {
-  if (isLocal || hasToken()) return true;
-  const res = await fetch('/api/keystatic/github/refresh-token', { method: 'POST' });
-  return res.ok && hasToken();
-}
-
-export class LoginNeeded extends Error {}
-
-export async function api(path: string, init?: RequestInit, retried = false): Promise<any> {
+export async function api(path: string, init?: RequestInit): Promise<any> {
   const res = await fetch(path, init);
-  if (res.status === 401) {
-    if (!retried && (await ensureLogin())) return api(path, init, true);
-    throw new LoginNeeded();
-  }
+  if (res.status === 401) return toLogin();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
   return data;
@@ -34,11 +24,6 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.g
 
 export function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-export function showLogin(...hide: HTMLElement[]) {
-  $('login').hidden = false;
-  hide.forEach((el) => (el.hidden = true));
 }
 
 /** Wires a Choices component; returns a getter and setter for its value. */

@@ -60,7 +60,7 @@ import { t } from '../../lib/i18n.ts';
   </style>
 
   <script>
-    import { $, LoginNeeded, api, ensureLogin, escapeHtml, isLocal, postJson, showLogin } from '../../scripts/api.ts';
+    import { $, api, escapeHtml, isLocal, postJson } from '../../scripts/api.ts';
     import { count, t } from '../../lib/i18n.ts';
 
     type Serie = { slug: string; title: string; year: string; draft: boolean; photos: number; coverSha: string | null };
@@ -146,7 +146,6 @@ import { t } from '../../lib/i18n.ts';
         $('saved').textContent = t(isLocal ? 'common.saved_local' : 'common.saved_live');
         $('saved').hidden = false;
       } catch (err) {
-        if (err instanceof LoginNeeded) return showLogin($('main'));
         showError((err as Error).message);
       } finally {
         button.disabled = false;
@@ -160,14 +159,12 @@ import { t } from '../../lib/i18n.ts';
 
     (async () => {
       try {
-        if (!(await ensureLogin())) return showLogin($('main'));
         const data = await api('/api/series');
         series = data.series;
         chosen = new Set(data.chosen);
         saved = order();
         render();
       } catch (err) {
-        if (err instanceof LoginNeeded) return showLogin($('main'));
         showError((err as Error).message);
       } finally {
         $('loading').hidden = true;

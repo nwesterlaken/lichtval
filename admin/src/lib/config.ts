@@ -22,7 +22,11 @@ export const paths = {
   images: 'content/images',
   order: 'content/_data/order.json',
   settings: 'content/_data/settings.json',
+  pages: 'content/pages',
 };
+
+/** Addresses the site itself uses; no series or page may take them. */
+export const reservedSlugs = ['img', 'assets', 'fonts', 'favicon', 'sitemap', 'robots', '404', 'admin', 'api'];
 
 /** Markdown stores image paths as the site sees them: /images/... */
 export const toRepoPath = (sitePath: string) => `content${sitePath}`;

@@ -30,7 +30,12 @@ updates:
       actions:
         patterns: ["*"]
 
+  # Node itself: only patch and minor updates. A new major version is often
+  # not a long-term support (LTS) release; move to the next LTS by hand.
   - package-ecosystem: docker
     directories: [/, /admin]
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]

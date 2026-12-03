@@ -4,7 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import {
+  deletePage,
   deleteSeries,
+  listPages,
+  readPage,
+  savePage,
+  validatePageInput,
   readSeries,
   readSettings,
   saveOrder,
@@ -193,6 +198,43 @@ describe('saving series', () => {
   });
 });
 
+describe('pages', () => {
+  test('pages are listed menu first, and saved with unknown fields kept', async () => {
+    github.push('content/pages/about.md', md('title: About\nnav_order: 1\nextra: yes') + 'Hello\n');
+    github.push('content/pages/colophon.md', md('title: Colophon') + 'Small print\n');
+    assert.deepEqual(
+      (await listPages(store)).map((p) => [p.slug, p.nav_order]),
+      [['about', 1], ['colophon', null]]
+    );
+    await savePage(store, validatePageInput({ slug: 'about', title: 'About me', nav_order: null, body: 'Hi\r\nthere' }));
+    const about = await readPage(store, 'about');
+    assert.equal(about.title, 'About me');
+    assert.equal(about.nav_order, null);
+    assert.equal(about.body, 'Hi\nthere\n');
+    assert.match(github.files()['content/pages/about.md'], /extra: yes/);
+  });
+
+  test('a new page gets its own address, never one of a series or the site itself', async () => {
+    const result = await savePage(store, validatePageInput({ slug: null, title: 'Contact & Prints', nav_order: 2, body: 'Write me' }));
+    assert.deepEqual(result, { slug: 'contact-prints', created: true });
+    await rejects(savePage(store, validatePageInput({ slug: null, title: 'Harbour 2024', nav_order: null, body: '' })), 409);
+    await rejects(savePage(store, validatePageInput({ slug: null, title: 'Img', nav_order: null, body: '' })), 409);
+    await deletePage(store, 'contact-prints');
+    assert.equal(github.files()['content/pages/contact-prints.md'], undefined);
+  });
+
+  test('a new series cannot take the address of a page', async () => {
+    github.push('content/pages/summer-2026.md', md('title: Summer 2026'));
+    await rejects(saveSeries(store, input({ title: 'Summer' })), 409);
+  });
+
+  test('page input is checked', () => {
+    assert.throws(() => validatePageInput({ slug: null, title: 'A', nav_order: -1, body: '' }), AdminError);
+    assert.throws(() => validatePageInput({ slug: null, title: 'A', nav_order: null, body: 'x'.repeat(100_001) }), AdminError);
+    assert.throws(() => validatePageInput({ slug: '../x', title: 'A', nav_order: null, body: '' }), AdminError);
+  });
+});
+
 describe('order and settings', () => {
   test('the order must list exactly the series that exist', async () => {
     await rejects(saveOrder(store, ['harbour-2024', 'shadows-2023']), 409);
@@ -214,10 +256,19 @@ describe('order and settings', () => {
 });
 
 describe('access', () => {
-  test('an expired login and an account without write access are refused', async () => {
-    await rejects(new GitHubStore('wrong', REPO, github.url).assertCanWrite(), 401);
+  test('a refused token and a token without write access are reported as setup problems', async () => {
+    await rejects(new GitHubStore('wrong', REPO, github.url).assertCanWrite(), 502);
     github.canPush = false;
     await rejects(store.assertCanWrite(), 403);
+  });
+
+  test('commits name the editor as their author', async () => {
+    const ries = new GitHubStore(TOKEN, REPO, github.url, { name: 'Ries', email: 'ries@example.com' });
+    await saveOrder(ries, ['shadows-2023', 'new-2025', 'harbour-2024']);
+    assert.deepEqual(
+      { name: github.last().author?.name, email: github.last().author?.email },
+      { name: 'Ries', email: 'ries@example.com' }
+    );
   });
 });
 

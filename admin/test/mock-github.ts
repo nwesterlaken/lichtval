@@ -14,7 +14,7 @@ export const TOKEN = 'test-token';
 export class MockGitHub {
   blobs = new Map<string, Buffer>();
   trees = new Map<string, Entry[]>();
-  commits = new Map<string, { tree: string; parents: string[]; message: string }>();
+  commits = new Map<string, { tree: string; parents: string[]; message: string; author?: { name: string; email: string } }>();
   head = '';
   canPush = true;
   /** Runs once before the next branch update, e.g. to simulate another editor saving. */
@@ -40,9 +40,9 @@ export class MockGitHub {
     return sha;
   }
 
-  commit(tree: string, parents: string[], message: string) {
+  commit(tree: string, parents: string[], message: string, author?: { name: string; email: string }) {
     const sha = createHash('sha1').update(JSON.stringify({ tree, parents, message, n: this.commits.size })).digest('hex');
-    this.commits.set(sha, { tree, parents, message });
+    this.commits.set(sha, { tree, parents, message, author });
     return sha;
   }
 
@@ -50,6 +50,11 @@ export class MockGitHub {
   files(): Record<string, string> {
     const entries = this.trees.get(this.commits.get(this.head)!.tree)!;
     return Object.fromEntries(entries.map((e) => [e.path, this.blobs.get(e.sha)!.toString('utf8')]));
+  }
+
+  /** The latest commit on the branch. */
+  last() {
+    return this.commits.get(this.head)!;
   }
 
   /** Commit messages, newest first. */
@@ -65,9 +70,9 @@ export class MockGitHub {
     this.head = this.commit(this.tree([...entries, { path, sha: this.blob(content) }]), [this.head], message);
   }
 
-  async start() {
+  async start(port = 0) {
     this.server = http.createServer((req, res) => this.handle(req, res));
-    await new Promise<void>((resolve) => this.server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => this.server.listen(port, '127.0.0.1', resolve));
     this.url = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
     return this;
   }
@@ -86,7 +91,7 @@ export class MockGitHub {
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
     const url = new URL(req.url!, 'http://x');
-    const route = `${req.method} ${url.pathname.replace(/^\/repos\/owner\/site/, '')}`;
+    const route = `${req.method} ${url.pathname.replace(/^\/repos\/[^/]+\/[^/]+/, '')}`;
     let m: RegExpMatchArray | null;
 
     if (route === 'GET ') return send(200, { permissions: { push: this.canPush } });
@@ -117,7 +122,7 @@ export class MockGitHub {
       }
       return send(201, { sha: this.tree([...entries.values()]) });
     }
-    if (route === 'POST /git/commits') return send(201, { sha: this.commit(body.tree, body.parents, body.message) });
+    if (route === 'POST /git/commits') return send(201, { sha: this.commit(body.tree, body.parents, body.message, body.author) });
     if (route === 'PATCH /git/refs/heads/main') {
       if (this.beforeUpdate) {
         const run = this.beforeUpdate;

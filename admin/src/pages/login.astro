@@ -1,0 +1,92 @@
+---
+import Bare from '../components/Bare.astro';
+import { authConfig, missingConfig, readSession, safeNext } from '../lib/auth.ts';
+import { t } from '../lib/i18n.ts';
+import { isLocal } from '../lib/server.ts';
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (isLocal || readSession(Astro.request)) return Astro.redirect(next);
+const missing = missingConfig();
+const { mail, password } = authConfig();
+---
+
+<Bare title={t('login.title')}>
+  {missing.length > 0 ? (
+    <>
+      <h1>{t('login.missing_title')}</h1>
+      <p class="intro">{t('login.missing_text', { names: missing.join(', ') })}</p>
+    </>
+  ) : (
+    <>
+      <h1>{t('login.title')}</h1>
+      <p class="intro">{t('login.intro')}</p>
+      {mail && (
+        <form id="email-form" data-next={next}>
+          <label class="field">
+            <span class="field-label">{t('login.email')}</span>
+            <input name="email" type="email" autocomplete="email" required maxlength="200" />
+          </label>
+          <button class="button" type="submit">{t('login.email_button')}</button>
+          <p id="email-sent" class="notice" role="status" hidden>{t('login.email_sent')}</p>
+        </form>
+      )}
+      {mail && password && <p class="divider">{t('login.or')}</p>}
+      {password && (
+        <form id="password-form" data-next={next}>
+          <label class="field">
+            <span class="field-label">{t('login.password')}</span>
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button class="button" type="submit">{t('login.password_button')}</button>
+        </form>
+      )}
+      <p id="error" class="error" role="alert" hidden></p>
+    </>
+  )}
+
+  <script>
+    import { t } from '../lib/i18n.ts';
+
+    const error = document.getElementById('error')!;
+    function showError(message: string) {
+      error.textContent = message;
+      error.hidden = !message;
+    }
+
+    async function post(path: string, body: unknown) {
+      const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || t('common.error', { status: res.status }));
+      return data;
+    }
+
+    function wire(id: string, run: (form: HTMLFormElement) => Promise<void>) {
+      const form = document.getElementById(id) as HTMLFormElement | null;
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showError('');
+        const button = form.querySelector('button')!;
+        button.disabled = true;
+        try {
+          await run(form);
+        } catch (err) {
+          showError((err as Error).message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+
+    wire('email-form', async (form) => {
+      const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+      await post('/api/auth/link', { email, next: form.dataset.next });
+      document.getElementById('email-sent')!.hidden = false;
+    });
+
+    wire('password-form', async (form) => {
+      const password = (form.elements.namedItem('password') as HTMLInputElement).value;
+      const { next } = await post('/api/auth/password', { password, next: form.dataset.next });
+      location.href = next;
+    });
+  </script>
+</Bare>
