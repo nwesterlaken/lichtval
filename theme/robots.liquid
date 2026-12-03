@@ -5,4 +5,4 @@ eleventyExcludeFromCollections: true
 User-agent: *
 Allow: /
 
-Sitemap: {{ site.url }}/sitemap.xml
+{% if site.url != "" %}Sitemap: {{ site.url }}/sitemap.xml{% endif %}

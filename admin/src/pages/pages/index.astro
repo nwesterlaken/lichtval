@@ -1,11 +1,12 @@
 ---
+import { u } from '../../lib/base.ts';
 import Shell from '../../components/Shell.astro';
 import { t } from '../../lib/i18n.ts';
 ---
 
 <Shell title={t('pages.title')} active="pages">
   <Fragment slot="actions">
-    <a class="button" href="/pages/new">{t('pages.new')}</a>
+    <a class="button" href={u('/pages/new')}>{t('pages.new')}</a>
   </Fragment>
 
   <p class="intro">{t('pages.intro')}</p>
@@ -28,6 +29,7 @@ import { t } from '../../lib/i18n.ts';
 
   <script>
     import { $, api, escapeHtml } from '../../scripts/api.ts';
+    import { u } from '../../lib/base.ts';
     import { t } from '../../lib/i18n.ts';
 
     (async () => {
@@ -36,7 +38,7 @@ import { t } from '../../lib/i18n.ts';
         $('list').innerHTML = pages
           .map((p: { slug: string; title: string; nav_order: number | null }) => {
             const meta = p.nav_order === null ? t('pages.not_in_menu') : t('pages.in_menu', { nr: p.nav_order });
-            return `<li><a href="/pages/${p.slug}"><span class="title">${escapeHtml(p.title)}</span><span class="meta">${meta}</span></a></li>`;
+            return `<li><a href="${u(`/pages/${p.slug}`)}"><span class="title">${escapeHtml(p.title)}</span><span class="meta">${meta}</span></a></li>`;
           })
           .join('');
         $('empty').hidden = pages.length > 0;

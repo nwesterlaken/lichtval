@@ -1,6 +1,7 @@
 ---
 // A choice shown as cards with an example picture of the real theme
 // (public/previews, made by scripts/make-previews.mjs).
+import { u } from '../lib/base.ts';
 import { choices, type ChoiceField } from '../lib/config.ts';
 import { t, type TextKey } from '../lib/i18n.ts';
 
@@ -18,7 +19,7 @@ const options = [
     value,
     title: t(`choice.${name}.${value}` as TextKey),
     text: t(`choice.${name}.${value}_text` as TextKey),
-    img: `/previews/${prefix}-${value}.webp`,
+    img: u(`/previews/${prefix}-${value}.webp`),
   })),
 ];
 ---

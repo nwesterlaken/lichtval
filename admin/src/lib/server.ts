@@ -3,26 +3,18 @@
  * and JSON responses with readable errors.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { config } from './config.ts';
 import { AdminError } from './errors.ts';
 import { GitHubStore } from './github-store.ts';
 import { LocalStore } from './local-store.ts';
 import { t } from './i18n.ts';
 import { authConfig, readSession } from './auth.ts';
+import { repoConfig, repoRoot } from './site.ts';
 import type { Store } from './store.ts';
 
 /** `npm run dev` edits the files on disk; everything else goes through GitHub. */
 export const isLocal = import.meta.env.PUBLIC_LICHTVAL_STORAGE === 'local';
 
 let localStore: LocalStore | undefined;
-
-function repoRoot() {
-  // `npm run dev` starts in admin/; the content is one level up.
-  const cwd = process.cwd();
-  return fs.existsSync(path.join(cwd, 'lichtval.config.json')) ? cwd : path.dirname(cwd);
-}
 
 /**
  * The store for this request. Online, the admin writes with its own GitHub
@@ -34,7 +26,9 @@ export async function storeFor(request: Request): Promise<Store> {
   if (!session) throw new AdminError(401, t('error.not_logged_in'));
   const { token } = authConfig();
   if (!token) throw new AdminError(500, t('error.no_token'));
-  return new GitHubStore(token, config.repo, undefined, session.email ? { name: session.name, email: session.email } : undefined);
+  const repo = repoConfig();
+  if (!repo) throw new AdminError(500, t('error.no_repo'));
+  return new GitHubStore(token, repo, undefined, session.email ? { name: session.name, email: session.email } : undefined);
 }
 
 // Cookies are SameSite=Lax and writes only take JSON or JPEG bodies, which

@@ -5,8 +5,8 @@ import { t } from '../../../lib/i18n.ts';
 import { sendLoginLink } from '../../../lib/mail.ts';
 import { assertSameOrigin, handle, readJson } from '../../../lib/server.ts';
 
-const perAddress = new Limiter(5, 60 * 60_000);
-const perClient = new Limiter(20, 60 * 60_000);
+const perAddress = new Limiter('address', 5, 60 * 60_000);
+const perClient = new Limiter('client', 20, 60 * 60_000);
 
 /** Sends a login link. The answer is the same for unknown addresses, so it reveals nothing. */
 export const POST: APIRoute = ({ request, clientAddress }) =>
@@ -16,7 +16,7 @@ export const POST: APIRoute = ({ request, clientAddress }) =>
     const { email, next } = await readJson(request);
     if (typeof email !== 'string' || email.length > 200) throw new AdminError(400, t('error.bad_request'));
     const address = email.trim().toLowerCase();
-    if (!perClient.allow(clientAddress || 'unknown') || !perAddress.allow(address)) {
+    if (!(await perClient.allow(clientAddress || 'unknown')) || !(await perAddress.allow(address))) {
       throw new AdminError(429, t('login.too_many'));
     }
     const editor = findEditor(address);

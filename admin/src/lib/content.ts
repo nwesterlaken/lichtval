@@ -5,7 +5,7 @@
  */
 
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-import { choices, paths, reservedSlugs, toRepoPath, toSitePath } from './config.ts';
+import { choices, languages, paths, reservedSlugs, toRepoPath, toSitePath, type Language } from './config.ts';
 import { AdminError } from './errors.ts';
 import { t } from './i18n.ts';
 import { isYear, isSlug, seriesSlug, slugify } from './slug.ts';
@@ -336,6 +336,9 @@ export async function saveOrder(store: Store, order: string[]) {
 // --- Settings ---
 
 export type Settings = {
+  language: Language;
+  /** The site's address; empty when the host knows it (Netlify, GitHub Pages). */
+  site_url: string;
   site_title: string;
   site_description: string;
   footer_text: string;
@@ -352,6 +355,8 @@ export async function readSettings(store: Store): Promise<Settings> {
   const pick = (field: keyof typeof choices) =>
     (choices[field] as readonly string[]).includes(raw[field]) ? raw[field] : choices[field][0];
   return {
+    language: raw.language === 'nl' ? 'nl' : 'en',
+    site_url: typeof raw.site_url === 'string' ? raw.site_url : '',
     site_title: String(raw.site_title || ''),
     site_description: String(raw.site_description || ''),
     footer_text: String(raw.footer_text || ''),
@@ -377,7 +382,10 @@ export function validateSettings(body: any): Settings {
   };
   const instagram = text(body.social?.instagram);
   if (instagram && !/^https?:\/\//.test(instagram)) throw bad();
+  if (!languages.includes(body.language)) throw bad();
   return {
+    language: body.language,
+    site_url: validateSiteUrl(body.site_url),
     site_title: text(body.site_title),
     site_description: text(body.site_description, 500),
     footer_text: text(body.footer_text),
@@ -387,6 +395,21 @@ export function validateSettings(body: any): Settings {
     typography: choice('typography'),
     social: { email: text(body.social?.email), instagram },
   };
+}
+
+/** "" or an http(s) address without a path, query or slash at the end. */
+export function validateSiteUrl(value: unknown): string {
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string' || value.length > 200) throw new AdminError(400, t('error.bad_url'));
+  const text = value.trim().replace(/\/+$/, '');
+  if (!text) return '';
+  try {
+    const url = new URL(text);
+    if (!/^https?:$/.test(url.protocol) || url.search || url.hash || url.username) throw new Error();
+    return url.origin + url.pathname.replace(/\/+$/, '');
+  } catch {
+    throw new AdminError(400, t('error.bad_url'));
+  }
 }
 
 export async function saveSettings(store: Store, settings: Settings) {
@@ -484,3 +507,76 @@ export async function deletePage(store: Store, slug: string) {
     };
   });
 }
+
+// --- Welcome ---
+
+/** The example series a fresh copy of Lichtval comes with. */
+export const demoSeries = ['morning-light-2025', 'harbour-2024', 'shadows-2023'];
+const demoDescriptions = ['A photo portfolio in series', 'Een fotoportfolio in series'];
+
+export type WelcomeInput = { site_title: string; language: Language; site_url: string; remove_demo: boolean };
+
+export function validateWelcome(body: any): WelcomeInput {
+  const bad = () => new AdminError(400, t('error.bad_request'));
+  if (!body || typeof body !== 'object') throw bad();
+  if (typeof body.site_title !== 'string' || !body.site_title.trim() || body.site_title.length > MAX_TEXT) throw bad();
+  if (!languages.includes(body.language)) throw bad();
+  return {
+    site_title: body.site_title.trim(),
+    language: body.language,
+    site_url: validateSiteUrl(body.site_url),
+    remove_demo: body.remove_demo === true,
+  };
+}
+
+export async function hasDemo(store: Store) {
+  const snap = await store.snapshot();
+  return demoSeries.some((slug) => snap.files.has(seriesFile(slug)));
+}
+
+/**
+ * The welcome screen: name, language and address, and optionally away with
+ * the example series. One commit; afterwards the admin opens as usual.
+ */
+export async function finishWelcome(store: Store, input: WelcomeInput) {
+  return commitWithRetry(store, async (snap) => {
+    const current = JSON.parse((await store.read(snap, paths.settings)) || '{}');
+    const { welcome: _done, ...settings } = current;
+    const texts = welcomeTexts[input.language];
+    Object.assign(settings, {
+      language: input.language,
+      site_url: input.site_url,
+      site_title: input.site_title,
+      footer_text: !current.footer_text || current.footer_text === 'Lichtval' ? input.site_title : current.footer_text,
+      site_description:
+        !current.site_description || demoDescriptions.includes(current.site_description)
+          ? texts.description
+          : current.site_description,
+    });
+    const changes: Change[] = [{ path: paths.settings, content: JSON.stringify(settings, null, 2) + '\n' }];
+
+    if (input.remove_demo) {
+      for (const slug of demoSeries) {
+        if (snap.files.has(seriesFile(slug))) changes.push({ path: seriesFile(slug), delete: true });
+        for (const path of snap.files.keys()) if (path.startsWith(imageDir(slug))) changes.push({ path, delete: true });
+      }
+      const order = await readOrder(store, snap);
+      if (order.some((s) => demoSeries.includes(s))) changes.push(orderChange(order.filter((s) => !demoSeries.includes(s))));
+      changes.push({ path: pageFile('about'), content: `---\ntitle: ${texts.about_title}\nnav_order: 1\n---\n${texts.about_text}\n` });
+    }
+    return { changes, message: t('commit.welcome'), result: { done: true } };
+  });
+}
+
+const welcomeTexts = {
+  en: {
+    description: 'A photo portfolio in series',
+    about_title: 'About',
+    about_text: 'Write something about yourself and your work here. You can change this text in the admin, under **Pages**.',
+  },
+  nl: {
+    description: 'Een fotoportfolio in series',
+    about_title: 'Over mij',
+    about_text: 'Schrijf hier iets over jezelf en je werk. Je past deze tekst aan in de beheeromgeving, onder **Pagina\'s**.',
+  },
+};

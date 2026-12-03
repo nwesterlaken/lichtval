@@ -7,6 +7,10 @@
  */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { base } from './base.ts';
+import { build } from './build-info.ts';
+import { loginStore, type KV } from './kv.ts';
+import { repoConfig } from './site.ts';
 
 export type Editor = { email: string; name: string };
 export type Session = Editor & { exp: number };
@@ -14,16 +18,19 @@ export type Session = Editor & { exp: number };
 export const SESSION_COOKIE = 'lichtval_session';
 const SESSION_DAYS = 30;
 const LINK_MINUTES = 15;
+/** Shorter passwords are ignored: the admin is on the open internet. */
+export const MIN_PASSWORD = 12;
 
 /** Settings from the environment, read on every call so tests can change them. */
 export function authConfig() {
   const env = process.env;
   const editors = parseEditors(env.EDITORS || '');
-  const adminUrl = (env.ADMIN_URL || '').replace(/\/$/, '');
+  // On Netlify the admin knows its own address from the build.
+  const adminUrl = (env.ADMIN_URL || build.adminUrl).replace(/\/$/, '');
   const smtp = env.SMTP_URL || '';
   return {
     token: env.GITHUB_TOKEN || '',
-    password: env.ADMIN_PASSWORD || '',
+    password: (env.ADMIN_PASSWORD || '').length >= MIN_PASSWORD ? env.ADMIN_PASSWORD! : '',
     smtp,
     mailFrom: env.MAIL_FROM || '',
     adminUrl,
@@ -37,11 +44,14 @@ export function missingConfig(): string[] {
   const c = authConfig();
   const missing: string[] = [];
   if (!c.token) missing.push('GITHUB_TOKEN');
+  if (!repoConfig()) missing.push('GITHUB_REPO');
   if (!c.password && !c.mail) {
     if (c.smtp || c.editors.length) {
       for (const [name, value] of [['SMTP_URL', c.smtp], ['EDITORS', c.editors.length], ['ADMIN_URL', c.adminUrl]] as const) {
         if (!value) missing.push(name);
       }
+    } else if (process.env.ADMIN_PASSWORD) {
+      missing.push(`ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters)`);
     } else {
       missing.push('ADMIN_PASSWORD (or SMTP_URL, EDITORS and ADMIN_URL)');
     }
@@ -128,20 +138,20 @@ function isSecure(request: Request) {
   );
 }
 
+// Only sent to the admin, not to the site when they share an address.
+const cookiePath = () => base || '/';
+
 export function sessionCookie(request: Request, value: string) {
   const secure = isSecure(request) ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
+  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=${cookiePath()}; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
 }
 
 export function clearCookie(request: Request) {
   const secure = isSecure(request) ? '; Secure' : '';
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+  return `${SESSION_COOKIE}=; Path=${cookiePath()}; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
 }
 
 // --- Links by e-mail ---
-
-/** Links that were used, so each works only once (until they expire anyway). */
-const used = new Map<string, number>();
 
 export function createLink(editor: Editor, next = '/series') {
   const token = sign({ k: 'link', email: editor.email, n: randomBytes(12).toString('hex'), next, exp: Date.now() + LINK_MINUTES * 60_000 });
@@ -149,19 +159,20 @@ export function createLink(editor: Editor, next = '/series') {
 }
 
 /** Checks a link without using it up (for the page that asks to confirm). */
-export function peekLink(token: string): { editor: Editor; next: string } | null {
+export async function peekLink(token: string, kv: KV = loginStore()): Promise<{ editor: Editor; next: string } | null> {
   const payload = verify(token);
-  if (!payload || payload.k !== 'link' || used.has(payload.n)) return null;
+  if (!payload || payload.k !== 'link' || typeof payload.n !== 'string') return null;
+  if (await kv.get(`used:${payload.n}`)) return null;
   const editor = findEditor(payload.email);
   return editor ? { editor, next: safeNext(payload.next) } : null;
 }
 
-export function useLink(token: string) {
-  const found = peekLink(token);
+/** Logs in with a link, once: the link is remembered as used until it would have expired. */
+export async function useLink(token: string, kv: KV = loginStore()) {
+  const found = await peekLink(token, kv);
   if (!found) return null;
   const payload = verify(token)!;
-  for (const [nonce, exp] of used) if (exp < Date.now()) used.delete(nonce);
-  used.set(payload.n, payload.exp);
+  await kv.set(`used:${payload.n}`, '1', Math.max(payload.exp - Date.now(), 1000));
   return found;
 }
 
@@ -183,23 +194,29 @@ export function safeNext(next: unknown) {
 
 /** At most `max` attempts per key in `windowMs`; protects against guessing. */
 export class Limiter {
-  hits = new Map<string, number[]>();
+  name: string;
   max: number;
   windowMs: number;
-  constructor(max: number, windowMs: number) {
+  kv?: KV;
+  constructor(name: string, max: number, windowMs: number, kv?: KV) {
+    this.name = name;
     this.max = max;
     this.windowMs = windowMs;
+    this.kv = kv;
   }
-  allow(key: string) {
+  async allow(key: string) {
+    const kv = this.kv ?? loginStore();
+    const id = `limit:${this.name}:${key}`;
     const now = Date.now();
-    const recent = (this.hits.get(key) || []).filter((t) => t > now - this.windowMs);
-    if (this.hits.size > 10_000) this.hits.clear();
-    if (recent.length >= this.max) {
-      this.hits.set(key, recent);
-      return false;
+    let recent: number[] = [];
+    try {
+      recent = JSON.parse((await kv.get(id)) || '[]').filter((t: number) => t > now - this.windowMs);
+    } catch {
+      recent = [];
     }
+    if (recent.length >= this.max) return false;
     recent.push(now);
-    this.hits.set(key, recent);
+    await kv.set(id, JSON.stringify(recent), this.windowMs);
     return true;
   }
 }

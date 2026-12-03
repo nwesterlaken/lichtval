@@ -7,7 +7,7 @@ export const POST: APIRoute = async ({ request }) => {
   const result = await handle(async () => {
     assertSameOrigin(request);
     const { token } = await readJson(request);
-    return typeof token === 'string' ? useLink(token) : null;
+    return typeof token === 'string' ? await useLink(token) : null;
   });
   if (!result.ok) return result;
   const found = await result.json();

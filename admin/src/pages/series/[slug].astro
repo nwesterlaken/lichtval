@@ -1,4 +1,5 @@
 ---
+import { u } from '../../lib/base.ts';
 // One screen to create or edit a series: details, layout and photos.
 import Shell from '../../components/Shell.astro';
 import Choices from '../../components/Choices.astro';
@@ -7,7 +8,7 @@ import { isSlug } from '../../lib/slug.ts';
 
 const param = Astro.params.slug || '';
 const isNew = param === 'new';
-if (!isNew && !isSlug(param)) return Astro.redirect('/series');
+if (!isNew && !isSlug(param)) return Astro.redirect(u('/series'));
 const thisYear = new Date().getFullYear();
 ---
 
@@ -118,9 +119,9 @@ const thisYear = new Date().getFullYear();
   </style>
 
   <script>
-    import { $, api, choiceGroup, escapeHtml, isLocal, postJson } from '../../scripts/api.ts';
+    import { $, api, choiceGroup, escapeHtml, go, isLocal, postJson, siteUrl } from '../../scripts/api.ts';
+    import { u } from '../../lib/base.ts';
     import { resizePhoto } from '../../scripts/resize.ts';
-    import { config } from '../../lib/config.ts';
     import { locale, t } from '../../lib/i18n.ts';
     import { isYear, seriesSlug, slugify } from '../../lib/slug.ts';
 
@@ -190,12 +191,12 @@ const thisYear = new Date().getFullYear();
     function updateAddress() {
       const title = field('title').value.trim();
       const year = field('year').value.trim();
-      const base = config.url || '';
+      const site = siteUrl();
       if (slug) {
-        $('address').textContent = t('editor.address_fixed', { url: `${base}/${slug}/` });
+        $('address').textContent = t('editor.address_fixed', { url: `${site}/${slug}/` });
       } else {
         const next = slugify(title) && isYear(year) ? seriesSlug(title, year) : '…';
-        $('address').textContent = t('editor.address_new', { url: `${base}/${next}/` });
+        $('address').textContent = t('editor.address_new', { url: `${site}/${next}/` });
       }
     }
 
@@ -211,7 +212,7 @@ const thisYear = new Date().getFullYear();
       $('page-title').textContent = data.title;
       document.title = `${data.title} · Lichtval`;
       const view = document.getElementById('view') as HTMLAnchorElement | null;
-      if (view) view.href = `${config.url}/${data.slug}/`;
+      if (view) view.href = `${siteUrl()}/${data.slug}/`;
       render();
       savedState = JSON.stringify(payload());
       changed();
@@ -230,7 +231,7 @@ const thisYear = new Date().getFullYear();
     async function addFiles(files: FileList | File[]) {
       showError('');
       const images = [...files].filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|tiff?)$/i.test(f.name));
-      images.sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
+      images.sort((a, b) => a.name.localeCompare(b.name, locale(), { numeric: true }));
       const failed: string[] = [];
       const added: Item[] = images.map((file) => ({ id: nextId++, filename: file.name, caption: '' }));
       items.push(...added);
@@ -303,7 +304,7 @@ const thisYear = new Date().getFullYear();
 
     function thumbSrc(item: Item) {
       if (item.preview) return item.preview;
-      return item.sha ? `/api/thumb?sha=${item.sha}` : '';
+      return item.sha ? u(`/api/thumb?sha=${item.sha}`) : '';
     }
 
     /** Updates one tile in place, so typing in a caption is never interrupted. */
@@ -427,7 +428,7 @@ const thisYear = new Date().getFullYear();
         const result = await postJson('/api/series/save', payload());
         if (result.created) {
           savedState = JSON.stringify(payload());
-          location.href = `/series/${result.slug}?saved=1`;
+          go(`/series/${result.slug}?saved=1`);
           return;
         }
         load(await api(`/api/series/${result.slug}`));
@@ -446,7 +447,7 @@ const thisYear = new Date().getFullYear();
       try {
         await postJson('/api/series/delete', { slug });
         savedState = JSON.stringify(payload()); // nothing left to lose
-        location.href = '/series';
+        go('/series');
       } catch (err) {
         showError((err as Error).message);
       }

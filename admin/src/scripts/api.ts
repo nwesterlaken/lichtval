@@ -1,16 +1,27 @@
 // Browser side of the admin: JSON calls to the admin's API, and small
 // helpers shared by the pages.
 
+import { strip, u } from '../lib/base.ts';
+
 export const isLocal = import.meta.env.PUBLIC_LICHTVAL_STORAGE === 'local';
+
+/** The site's public address (a site setting), or "" when unknown. */
+export const siteUrl = () => document.documentElement.dataset.siteUrl || '';
+
+/** Goes to a page of the admin, e.g. go('/series'). */
+export function go(path: string) {
+  location.href = u(path);
+}
 
 /** Back to the login page, and afterwards back here. */
 function toLogin(): Promise<never> {
-  location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+  go(`/login?next=${encodeURIComponent(strip(location.pathname) + location.search)}`);
   return new Promise(() => {});
 }
 
+/** Calls the admin's API; paths are written from the admin's root, e.g. '/api/series'. */
 export async function api(path: string, init?: RequestInit): Promise<any> {
-  const res = await fetch(path, init);
+  const res = await fetch(path.startsWith('/') ? u(path) : path, init);
   if (res.status === 401) return toLogin();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
