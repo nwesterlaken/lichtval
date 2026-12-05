@@ -14,6 +14,7 @@ Before you open a pull request:
 
 ```sh
 npm run build && npm run check            # site builds, no broken links or missing photos
+npm test                                  # the builder, with real builds of a test repository
 cd admin && npm test && npm run build     # admin tests and build
 ```
 
@@ -53,6 +54,22 @@ comes from `content/`. Images go through `@11ty/eleventy-img` into `_site/img/` 
 `/admin`), and moves the admin's function next to the site, answering only below `/admin`. CI runs this build
 too. `scripts/netlify-ignore.mjs` skips builds that are not needed when Netlify hosts only the admin.
 
+**On your own server**, `compose.yaml` runs three containers that share the volume `site`:
+
+- `deploy/builder.mjs` (`builder`) keeps a shallow copy of the repository, builds the site after each save and
+  switches `/data/current` to the new build with one symlink rename, so visitors never see half a site. A build
+  that fails stays offline. It reuses the image's packages while `package-lock.json` matches, and keeps photo
+  renditions between builds. It has no dependencies of its own; `test/builder.test.mjs` runs it against a local
+  git repository.
+- `deploy/nginx.conf` (`web`) serves `/data/current` and passes `/admin/` on to the admin.
+- The admin calls the builder after each commit (`src/lib/build.ts`, through `withBuildHook` in
+  `src/lib/server.ts`) and shows its state in the menu (`src/scripts/build-status.ts`). The two share a key:
+  `BUILD_SECRET`, or one derived from the token.
+
+To try the whole chain without Docker or GitHub: `MOCK_MIRROR=<a git clone> npm run mock-github` makes the fake
+GitHub commit every save into that clone and push it, so a builder with `GIT_URL=file://<its origin>` picks it
+up. CI starts the real thing with `docker compose up`.
+
 ## Things to keep in mind
 
 - **Content is the user's.** Never change files in `content/` as part of a theme or admin change, and keep
@@ -60,6 +77,8 @@ too. `scripts/netlify-ignore.mjs` skips builds that are not needed when Netlify 
 - **One save, one commit.** The admin writes all changes of a save in one commit and retries on a conflict.
 - **Both languages.** Every text in the admin is in `admin/src/lib/i18n.ts` and every text on the site in
   `theme/strings.json`, in English and Dutch. Add both; a missing Dutch text is fine to mark in the PR.
+- **A save never waits for a build.** The commit is the save; a failing build or an unreachable builder is
+  shown, but never turns a save into an error.
 - **Secrets stay on the server.** The token, passwords and SMTP details come from the environment, never from
   the repository or the browser.
 - **Plain language.** The admin is for photographers. Say "photo" and "series", not "asset" and "entry".

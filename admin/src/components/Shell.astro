@@ -2,6 +2,7 @@
 // Page frame for the admin: menu, title bar and the site's language and
 // address for the scripts in the browser.
 import { u } from '../lib/base.ts';
+import { builderUrl } from '../lib/build.ts';
 import { t } from '../lib/i18n.ts';
 import { isLocal } from '../lib/server.ts';
 import '@fontsource-variable/inter';
@@ -27,7 +28,7 @@ const menu = [
 ---
 
 <!doctype html>
-<html lang={site.language} data-site-url={site.siteUrl} data-base={u('')}>
+<html lang={site.language} data-site-url={site.siteUrl} data-base={u('')} data-builder={!isLocal && builderUrl() ? '1' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -70,6 +71,7 @@ const menu = [
             </li>
           </ul>
         )}
+        <div id="site-status" class="site-status" role="status" aria-live="polite" hidden></div>
         {session && (
           <div class="account">
             {session.name && <span class="account-name" title={session.email}>{session.name}</span>}
@@ -90,6 +92,8 @@ const menu = [
     </div>
     <script>
       import { u } from '../lib/base.ts';
+      import { watchBuild } from '../scripts/build-status.ts';
+      watchBuild();
       document.getElementById('logout')?.addEventListener('click', async () => {
         await fetch(u('/api/auth/logout'), { method: 'POST' });
         location.href = u('/login');

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.0 (2026-12-05)
+
+Your own server first: one `docker compose up`, independent of any other service.
+
+### Hosting
+
+- `compose.yaml` runs the site, the admin (at `/admin`) and a builder on one address. On Coolify: the build pack
+  Docker Compose. Needs `GITHUB_TOKEN`, `GITHUB_REPO`, `ADMIN_PASSWORD` and `SITE_URL`; `.env.example` lists them.
+- The builder rebuilds the site after every save, without GitHub Actions, webhooks or Netlify. A new version goes
+  online in one step; a build that fails does not, and the previous version stays. Photos already built are
+  reused, so a save is usually online within half a minute. Changes made on GitHub are picked up within five
+  minutes.
+- The docs put the routes in order of independence: your own server, then GitHub Pages with the admin on
+  Netlify, then everything on Netlify.
+- `BUILD_HOOK_URL` (with `BUILD_HOOK_TOKEN`) lets the admin start a build on any other host after a save.
+
+### Admin
+
+- The menu shows the state of the site: "Updating the site…", "The site is up to date", or why a build failed
+  and what to do. After a save, "Saved. Updating the site…" turns into "Saved, and online."
+- `/api/health` for container health checks.
+
+### Fixes
+
+- The site no longer fails to build when all series or photos are removed (for example by the welcome screen):
+  git keeps no empty folders, and the check and image pruning now allow for that.
+
+### Development
+
+- `npm test` runs the builder against a real git repository: a first build, a change, and a broken change.
+- CI starts the whole stack with `docker compose up` and checks the site, the admin and a 404.
+
 ## 0.3.0 (2026-12-03)
 
 Online without a terminal: copy, host, log in.

@@ -38,7 +38,10 @@ function report(level, file, message) {
   }
 }
 
+// A folder can be missing: git keeps no empty folders, e.g. after the welcome
+// screen removed the example series.
 function walk(dir) {
+  if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(full) : [full];
@@ -64,7 +67,7 @@ const referenced = new Set();
 const slugs = new Set();
 const drafts = new Set();
 
-for (const name of fs.readdirSync(SERIES_DIR).filter((f) => f.endsWith(".md"))) {
+for (const name of (fs.existsSync(SERIES_DIR) ? fs.readdirSync(SERIES_DIR) : []).filter((f) => f.endsWith(".md"))) {
   const file = path.join(SERIES_DIR, name);
   slugs.add(path.basename(name, ".md"));
   const data = readFrontmatter(file);

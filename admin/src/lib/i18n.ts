@@ -243,6 +243,17 @@ const en = {
   'welcome.remove_demo_hint': 'Three series with generated pictures, and the example text on the About page.',
   'welcome.start': 'Start',
   'commit.welcome': 'Set up the site',
+
+  'common.saved_building': 'Saved. Updating the site…',
+  'common.saved_online': 'Saved, and online.',
+  'common.saved_failed': 'Saved, but the site could not be updated. See the menu.',
+  'build.starting': 'The site is being prepared…',
+  'build.building': 'Updating the site…',
+  'build.ready': 'The site is up to date',
+  'build.failed': 'The site could not be updated',
+  'build.failed_hint': 'The previous version stays online. Fix what is named below, or undo the last change, and save again.',
+  'build.unreachable': 'The builder does not answer',
+  'build.unreachable_hint': 'Saving still works, but the site is not rebuilt. Check that the builder container runs.',
 };
 
 type Key = keyof typeof en;
@@ -483,6 +494,17 @@ const nl: Record<Key, string> = {
   'welcome.remove_demo_hint': 'Drie series met gegenereerde beelden, en de voorbeeldtekst op de pagina Over.',
   'welcome.start': 'Beginnen',
   'commit.welcome': 'Site ingesteld',
+
+  'common.saved_building': 'Opgeslagen. De site wordt bijgewerkt…',
+  'common.saved_online': 'Opgeslagen, en online.',
+  'common.saved_failed': 'Opgeslagen, maar de site kon niet worden bijgewerkt. Zie het menu.',
+  'build.starting': 'De site wordt klaargezet…',
+  'build.building': 'De site wordt bijgewerkt…',
+  'build.ready': 'De site is bijgewerkt',
+  'build.failed': 'De site kon niet worden bijgewerkt',
+  'build.failed_hint': 'De vorige versie blijft online. Los op wat hieronder staat, of draai de laatste wijziging terug, en sla opnieuw op.',
+  'build.unreachable': 'De builder antwoordt niet',
+  'build.unreachable_hint': 'Opslaan werkt nog, maar de site wordt niet opnieuw gebouwd. Kijk of de builder-container draait.',
 };
 
 export type TextKey = Key;

@@ -61,7 +61,7 @@ import { t } from '../../lib/i18n.ts';
   </style>
 
   <script>
-    import { $, api, escapeHtml, isLocal, postJson } from '../../scripts/api.ts';
+    import { $, api, escapeHtml, postJson, savedMessage } from '../../scripts/api.ts';
     import { count, t } from '../../lib/i18n.ts';
     import { u } from '../../lib/base.ts';
 
@@ -145,7 +145,7 @@ import { t } from '../../lib/i18n.ts';
         saved = order();
         chosen = new Set(saved);
         render();
-        $('saved').textContent = t(isLocal ? 'common.saved_local' : 'common.saved_live');
+        $('saved').textContent = savedMessage();
         $('saved').hidden = false;
       } catch (err) {
         showError((err as Error).message);

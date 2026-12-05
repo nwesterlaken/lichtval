@@ -25,8 +25,10 @@ export const MIN_PASSWORD = 12;
 export function authConfig() {
   const env = process.env;
   const editors = parseEditors(env.EDITORS || '');
-  // On Netlify the admin knows its own address from the build.
-  const adminUrl = (env.ADMIN_URL || build.adminUrl).replace(/\/$/, '');
+  // On Netlify the admin knows its own address from the build; under the
+  // site's address (compose.yaml), it is that address plus the admin's path.
+  const underSite = base && env.SITE_URL ? env.SITE_URL.replace(/\/$/, '') + base : '';
+  const adminUrl = (env.ADMIN_URL || build.adminUrl || underSite).replace(/\/$/, '');
   const smtp = env.SMTP_URL || '';
   return {
     token: env.GITHUB_TOKEN || '',

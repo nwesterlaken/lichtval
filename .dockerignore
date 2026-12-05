@@ -7,3 +7,6 @@ admin/dist
 docs
 .netlify
 admin/.netlify
+.env
+.env.*
+!.env.example

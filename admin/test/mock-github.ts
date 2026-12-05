@@ -52,6 +52,15 @@ export class MockGitHub {
     return Object.fromEntries(entries.map((e) => [e.path, this.blobs.get(e.sha)!.toString('utf8')]));
   }
 
+  /** The files on the branch now, as bytes. */
+  fileBytes(): Record<string, Buffer> {
+    const entries = this.trees.get(this.commits.get(this.head)!.tree)!;
+    return Object.fromEntries(entries.map((e) => [e.path, this.blobs.get(e.sha)!]));
+  }
+
+  /** Called after the branch moved through the API (see serve-mock.ts). */
+  onUpdate: (() => void) | null = null;
+
   /** The latest commit on the branch. */
   last() {
     return this.commits.get(this.head)!;
@@ -132,6 +141,7 @@ export class MockGitHub {
       const commit = this.commits.get(body.sha);
       if (!commit || commit.parents[0] !== this.head) return send(422, { message: 'Update is not a fast forward' });
       this.head = body.sha;
+      this.onUpdate?.();
       return send(200, { object: { sha: body.sha } });
     }
     send(404, { message: `No mock for ${route}` });

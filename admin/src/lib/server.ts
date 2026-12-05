@@ -9,6 +9,7 @@ import { LocalStore } from './local-store.ts';
 import { t } from './i18n.ts';
 import { authConfig, readSession } from './auth.ts';
 import { repoConfig, repoRoot } from './site.ts';
+import { notifyBuild } from './build.ts';
 import type { Store } from './store.ts';
 
 /** `npm run dev` edits the files on disk; everything else goes through GitHub. */
@@ -28,7 +29,18 @@ export async function storeFor(request: Request): Promise<Store> {
   if (!token) throw new AdminError(500, t('error.no_token'));
   const repo = repoConfig();
   if (!repo) throw new AdminError(500, t('error.no_repo'));
-  return new GitHubStore(token, repo, undefined, session.email ? { name: session.name, email: session.email } : undefined);
+  return withBuildHook(new GitHubStore(token, repo, undefined, session.email ? { name: session.name, email: session.email } : undefined));
+}
+
+/** After each commit, the host hears that the site must be rebuilt. */
+function withBuildHook(store: GitHubStore): Store {
+  const commit = store.commit.bind(store);
+  store.commit = async (...args) => {
+    const sha = await commit(...args);
+    if (sha) await notifyBuild(sha);
+    return sha;
+  };
+  return store;
 }
 
 // Cookies are SameSite=Lax and writes only take JSON or JPEG bodies, which

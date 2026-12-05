@@ -19,7 +19,8 @@ Your photos and texts stay plain files in your own GitHub repository. No databas
   masonry, grid), each series can have its own.
 - Three backgrounds and six typeface pairings, all served from your own site.
 - Responsive WebP images in five sizes, uncropped where it matters, with lazy loading.
-- Static HTML: fast, cheap to host, nothing to hack. Works on GitHub Pages, any static host, or Docker.
+- Static HTML: fast, cheap to host, nothing to hack. Runs on your own server, GitHub Pages, Netlify or any static
+  host.
 - English and Dutch out of the box.
 
 **The admin**
@@ -39,7 +40,8 @@ Your photos and texts stay plain files in your own GitHub repository. No databas
 ## How it works
 
 ```
-You ──► admin (Astro) ──► GitHub: one commit per save ──► your host rebuilds the site (Eleventy)
+You ──► admin (Astro) ──► GitHub: one commit per save ──► the site is rebuilt (Eleventy): by the
+                                                           builder on your server, GitHub Pages or Netlify
                                                                          │
                                                                          ▼
                                                               static HTML, images, fonts
@@ -49,7 +51,8 @@ You ──► admin (Astro) ──► GitHub: one commit per save ──► your
 |---|---|
 | `content/` | Your series, pages, photos, settings and order. The only folder you change. |
 | `theme/` | The Eleventy theme: layouts, CSS, translations. |
-| `admin/` | The admin: a small Astro server with its own login. Runs on Netlify or in Docker. |
+| `admin/` | The admin: a small Astro server with its own login. Runs in Docker or on Netlify. |
+| `deploy/`, `compose.yaml` | Your own server: the web server, the builder, and how the three containers fit together. |
 | `scripts/` | Checks after the build, the Netlify build, image pruning, the preview pictures for the admin. |
 | `netlify.toml` | How Netlify builds the site and the admin. |
 
@@ -76,29 +79,38 @@ npm run dev                  # the admin on http://localhost:4321
 
 ## Put it online
 
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/nwesterlaken/lichtval)
-
-No terminal needed. In short:
-
-1. **Copy and host it.** The button above puts the site and the admin (at `/admin`) on Netlify in one go.
-2. **Make one GitHub token** with access to only your site repository (Contents: Read and write), and add it with
-   a password in Netlify's environment variables. The admin's login page tells you what is missing.
-3. **Log in** and fill in the welcome screen: your name, language, and whether to remove the examples.
-
-Where it can run:
+Three ways, from most independent to quickest:
 
 | | Site | Admin | Costs |
 |---|---|---|---|
-| Everything on Netlify | Netlify | Netlify | Free for about 20 saves a month (Netlify's credits) |
-| Pages + Netlify | GitHub Pages | Netlify | Free, any number of saves |
-| Your own server | Docker (nginx) | Docker (Node) | Your server, e.g. with Coolify |
+| **Your own server** | Docker | Docker, at `/admin` | Your server: a VPS, a home server, Coolify. Any number of saves. |
+| **Pages + Netlify** | GitHub Pages | Netlify | Free, any number of saves |
+| **Everything on Netlify** | Netlify | Netlify, at `/admin` | Free for about 20 saves a month (Netlify's credits) |
 
-The full guide, for each of these, is in [docs/setup.md](docs/setup.md).
+**On your own server** it is one command. The site, the admin and a builder run side by side; after every save the
+builder rebuilds the site, and the admin shows when it is online (or why not, while the previous version stays up).
+No GitHub Actions, no Netlify, no webhooks.
+
+```sh
+cp .env.example .env      # a GitHub token, your repository, a password
+docker compose up -d      # the site on :8080, the admin at /admin
+```
+
+On Coolify, choose the build pack **Docker Compose** and fill in the same settings.
+
+**On Netlify**, no terminal at all:
+
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/nwesterlaken/lichtval)
+
+Every way needs one GitHub token with access to only your site repository (Contents: Read and write). The admin's
+login page tells you what is missing, and the welcome screen does the rest: your name, language, and away with the
+examples. The full guide, for each way, is in [docs/setup.md](docs/setup.md).
 
 ## Development
 
 ```sh
 npm run build && npm run check      # the site, then a check for broken links and missing photos
+npm test                            # the builder: real builds of a test repository
 cd admin && npm test                # admin tests, against a mock GitHub API
 cd admin && npm run mock-github     # a fake GitHub on :4999, to run the online admin without a token
 node scripts/make-previews.mjs      # remake the admin's example pictures (needs Playwright)

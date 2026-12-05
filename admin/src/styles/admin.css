@@ -163,3 +163,17 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .setup-list code { font-weight: 600; font-size: 13px; }
 .setup-list span, .bare .hint { color: var(--muted); font-size: 13px; }
 .bare .hint { margin: 0 0 8px; }
+
+/* The site's rebuild, in the menu (self-hosted builder) */
+.site-status { margin: 16px 12px 0; padding: 8px 10px; border-radius: 6px; font-size: 12px; line-height: 1.4; color: var(--text-2); background: var(--selected); }
+.site-status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--muted); }
+.site-status.is-ok .dot { background: var(--ok); }
+.site-status.is-busy .dot { background: var(--accent); animation: lichtval-pulse 1.2s ease-in-out infinite; }
+.site-status.is-bad { background: #fdf0ef; color: #8a1c12; }
+.site-status.is-bad .dot { background: #c0392b; }
+.site-status summary { cursor: pointer; list-style: none; }
+.site-status summary::-webkit-details-marker { display: none; }
+.site-status p { margin: 8px 0 0; }
+.site-status pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 11px; }
+@keyframes lichtval-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .site-status.is-busy .dot { animation: none; } }

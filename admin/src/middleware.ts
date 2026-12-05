@@ -12,6 +12,7 @@ const BEFORE_WELCOME = [/^\/welcome\/?$/, /^\/api\//];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const path = strip(context.url.pathname);
+  if (path === '/api/health') return next();
   const info = await siteInfo(isLocal);
   setLanguage(info.language);
   context.locals.site = info;

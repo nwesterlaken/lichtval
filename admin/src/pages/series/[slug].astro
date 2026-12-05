@@ -119,7 +119,7 @@ const thisYear = new Date().getFullYear();
   </style>
 
   <script>
-    import { $, api, choiceGroup, escapeHtml, go, isLocal, postJson, siteUrl } from '../../scripts/api.ts';
+    import { $, api, choiceGroup, escapeHtml, go, postJson, savedMessage, siteUrl } from '../../scripts/api.ts';
     import { u } from '../../lib/base.ts';
     import { resizePhoto } from '../../scripts/resize.ts';
     import { locale, t } from '../../lib/i18n.ts';
@@ -432,7 +432,7 @@ const thisYear = new Date().getFullYear();
           return;
         }
         load(await api(`/api/series/${result.slug}`));
-        setStatus(t(isLocal ? 'common.saved_local' : 'common.saved_live'), true);
+        setStatus(savedMessage(), true);
       } catch (err) {
         showError((err as Error).message);
         setStatus('');
@@ -469,7 +469,7 @@ const thisYear = new Date().getFullYear();
         load(await api(`/api/series/${slug}`));
         form.hidden = false;
         if (new URLSearchParams(location.search).has('saved')) {
-          setStatus(t(isLocal ? 'common.saved_local' : 'common.saved_live'), true);
+          setStatus(savedMessage(), true);
           history.replaceState(null, '', location.pathname);
         }
       } catch (err) {

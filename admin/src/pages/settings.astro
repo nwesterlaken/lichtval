@@ -79,7 +79,7 @@ import { t } from '../lib/i18n.ts';
   </form>
 
   <script>
-    import { $, api, choiceGroup, isLocal, postJson } from '../scripts/api.ts';
+    import { $, api, choiceGroup, postJson, savedMessage } from '../scripts/api.ts';
     import { t } from '../lib/i18n.ts';
 
     const form = $<HTMLFormElement>('settings');
@@ -152,7 +152,7 @@ import { t } from '../lib/i18n.ts';
         savedState = JSON.stringify(payload());
         // The admin speaks the site's language: show it in the new one.
         if (payload().language !== before) location.reload();
-        setStatus(t(isLocal ? 'common.saved_local' : 'common.saved_live'), true);
+        setStatus(savedMessage(), true);
       } catch (err) {
         showError((err as Error).message);
       } finally {

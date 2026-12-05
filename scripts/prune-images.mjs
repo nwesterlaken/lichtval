@@ -11,7 +11,10 @@ import path from "node:path";
 const SITE_DIR = path.resolve(import.meta.dirname, "../_site");
 const IMG_DIR = path.join(SITE_DIR, "img");
 
+// A folder can be missing: git keeps no empty folders, e.g. after the welcome
+// screen removed the example series.
 function walk(dir) {
+  if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(full) : [full];
@@ -26,7 +29,7 @@ for (const file of walk(SITE_DIR).filter((f) => f.endsWith(".html"))) {
 }
 
 let removed = 0;
-for (const name of fs.readdirSync(IMG_DIR)) {
+for (const name of fs.existsSync(IMG_DIR) ? fs.readdirSync(IMG_DIR) : []) {
   if (!used.has(name)) {
     fs.rmSync(path.join(IMG_DIR, name));
     removed++;

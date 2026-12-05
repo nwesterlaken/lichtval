@@ -2,11 +2,23 @@
 // helpers shared by the pages.
 
 import { strip, u } from '../lib/base.ts';
+import { t } from '../lib/i18n.ts';
 
 export const isLocal = import.meta.env.PUBLIC_LICHTVAL_STORAGE === 'local';
 
 /** The site's public address (a site setting), or "" when unknown. */
 export const siteUrl = () => document.documentElement.dataset.siteUrl || '';
+
+/** The site is rebuilt by Lichtval's own builder, so the admin can follow it. */
+export const hasBuilder = () => document.documentElement.dataset.builder === '1';
+
+/** The message after a save; with a builder, the menu follows the rebuild. */
+export function savedMessage() {
+  if (isLocal) return t('common.saved_local');
+  if (!hasBuilder()) return t('common.saved_live');
+  document.dispatchEvent(new CustomEvent('lichtval:saved'));
+  return t('common.saved_building');
+}
 
 /** Goes to a page of the admin, e.g. go('/series'). */
 export function go(path: string) {
