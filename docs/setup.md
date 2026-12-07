@@ -60,7 +60,9 @@ Steps:
    Docker Compose**, compose file `/compose.yaml`.
 2. **Environment Variables**: Coolify lists the ones from `compose.yaml`. Fill in at least these four. With
    **Developer view** you can paste them as lines, like a `.env` file. They are needed when Lichtval runs, not
-   while it is built, so leave **Available at Buildtime** off.
+   while it is built, so leave **Available at Buildtime** off. Each setting should appear only once: remove an
+   empty duplicate, or it may overwrite yours. The README explains every setting
+   ([the settings for your own server](../README.md#the-settings-for-your-own-server)).
 
    | Key | Value |
    |---|---|

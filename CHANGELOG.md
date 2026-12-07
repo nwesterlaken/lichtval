@@ -4,6 +4,8 @@
 
 - Coolify: the compose file no longer stops the build when `GITHUB_TOKEN` or `GITHUB_REPO` are only set for
   runtime. The setup guide has the Coolify steps one by one.
+- The README explains every setting for your own server and Coolify, how to make the token, and what to leave
+  empty. `.env.example` lists them all, with their defaults.
 
 ## 0.4.0 (2026-12-05)
 
