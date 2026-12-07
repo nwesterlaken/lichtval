@@ -7,6 +7,10 @@
 # On Coolify: a resource from this repository with the build pack
 # "Docker Compose"; give the web service your domain and fill in the
 # variables in Coolify. See docs/setup.md.
+#
+# Missing settings do not stop the build: the admin's login page and the
+# builder's log say what is missing, and the variables are only needed when
+# the containers run.
 
 services:
   web:
@@ -27,8 +31,8 @@ services:
       context: .
       dockerfile: deploy/builder.Dockerfile
     environment:
-      GITHUB_TOKEN: ${GITHUB_TOKEN:?Set GITHUB_TOKEN, see docs/setup.md}
-      GITHUB_REPO: ${GITHUB_REPO:?Set GITHUB_REPO to owner/name}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-}
       GITHUB_BRANCH: ${GITHUB_BRANCH:-main}
       SITE_URL: ${SITE_URL:-}
       POLL_MINUTES: ${POLL_MINUTES:-5}
@@ -44,8 +48,8 @@ services:
       args:
         ADMIN_BASE: /admin
     environment:
-      GITHUB_TOKEN: ${GITHUB_TOKEN}
-      GITHUB_REPO: ${GITHUB_REPO}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-}
       GITHUB_BRANCH: ${GITHUB_BRANCH:-main}
       SITE_URL: ${SITE_URL:-}
       BUILDER_URL: http://builder:8090

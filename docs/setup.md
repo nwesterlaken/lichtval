@@ -54,18 +54,29 @@ Steps:
 3. **Start it**, on Coolify or on any machine with Docker (below).
 4. Open `https://<your-domain>/admin` and log in. The [first login](#6-the-first-login) asks your name and language.
 
-**On Coolify**: **New resource →** your repository (through Coolify's GitHub App, or as a public repository) **→
-build pack Docker Compose**, compose file `/compose.yaml`. Under **Environment variables**, fill in:
+**On Coolify**:
 
-| Key | Value |
-|---|---|
-| `GITHUB_TOKEN` | The token from step 2 (mark it secret) |
-| `GITHUB_REPO` | Your repository as `owner/name`, e.g. `ries/portfolio` |
-| `ADMIN_PASSWORD` | A password for the admin, at least 12 characters (mark it secret) |
-| `SITE_URL` | The site's address, e.g. `https://www.example.com` |
+1. **New resource →** your repository (through Coolify's GitHub App, or as a public repository) **→ build pack
+   Docker Compose**, compose file `/compose.yaml`.
+2. **Environment Variables**: Coolify lists the ones from `compose.yaml`. Fill in at least these four. With
+   **Developer view** you can paste them as lines, like a `.env` file. They are needed when Lichtval runs, not
+   while it is built, so leave **Available at Buildtime** off.
 
-Give the **web** service your domain (port 80) and deploy. Turn off Coolify's automatic deploy on every push: the
-builder already takes care of saves, and redeploying only matters when Lichtval itself is updated.
+   | Key | Value |
+   |---|---|
+   | `GITHUB_TOKEN` | The token from step 2 (mark it secret) |
+   | `GITHUB_REPO` | Your repository as `owner/name`, e.g. `ries/portfolio` |
+   | `ADMIN_PASSWORD` | A password for the admin, at least 12 characters (mark it secret) |
+   | `SITE_URL` | The site's address, e.g. `https://www.example.com` |
+
+3. **Domains**: give only the **web** service your domain, e.g. `https://www.example.com` (it listens on port 80).
+   The admin and the builder need no domain: the admin is at `/admin` on the same address.
+4. Under **Advanced**, turn off **Auto Deploy**: the builder already takes care of every save, and a new deploy
+   only matters when Lichtval itself is updated.
+5. **Deploy**. The first build of the site takes a minute or two; until then the site says it is being built.
+
+The compose file also opens port 8080 on the server, for use without Coolify. If something else already uses
+that port, set `PORT` to a free one, e.g. `8081`.
 
 **On any machine with Docker**:
 

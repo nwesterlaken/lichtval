@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Coolify: the compose file no longer stops the build when `GITHUB_TOKEN` or `GITHUB_REPO` are only set for
+  runtime. The setup guide has the Coolify steps one by one.
+
 ## 0.4.0 (2026-12-05)
 
 Your own server first: one `docker compose up`, independent of any other service.
