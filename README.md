@@ -111,7 +111,7 @@ Coolify lists them all by itself. Leave a setting **empty** to use its default; 
 | `ADMIN_PASSWORD` | yes* | The password to log in to the admin, at least 12 characters. Mark it secret on Coolify. | `four random words together` |
 | `SITE_URL` | yes | The site's address, with `https://` and without a `/` at the end. | `https://www.example.com` |
 | `GITHUB_BRANCH` | no | The branch the site is on. Empty: `main`. | `main` |
-| `PORT` | no | The port on the server. Empty: `8080`. Change it only when 8080 is taken. | `8081` |
+| `PORT` | no | Without Coolify: the port on the machine. Empty: `8080`. Coolify does not use it. | `8081` |
 | `POLL_MINUTES` | no | How often the site checks for changes made on GitHub itself. Empty: every 5 minutes. `0`: never. | `5` |
 | `SMTP_URL` | no* | To log in with a link by e-mail instead of a password: the mail server. | `smtps://user:password@smtp.example.com:465` |
 | `MAIL_FROM` | no | The sender of those mails: an address your mail server may send from. Empty: `no-reply@` your domain. | `Portfolio <admin@example.com>` |
@@ -134,6 +134,13 @@ at the top and an empty one further down. Remove the empty one: otherwise it may
 - **Available at Buildtime** stays off for every setting: they are only needed when Lichtval runs.
 
 After a change to the settings: **Redeploy** on Coolify, or `docker compose up -d` again.
+
+### Updating
+
+A copy made with **Use this template** does not update by itself: GitHub copies the files once. To get a new
+version of Lichtval, go to your repository's **Actions → Update Lichtval → Run workflow**. It updates everything
+except your photos and texts (`content/`) in one commit. On Coolify, click **Redeploy** afterwards. More in
+[docs/setup.md](docs/setup.md#updating-lichtval).
 
 ### Making the token
 

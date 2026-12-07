@@ -4,6 +4,9 @@
 #   cp .env.example .env    # fill in the token, repository and password
 #   docker compose up -d    # the site on http://localhost:8080
 #
+# `docker compose up` also reads compose.override.yaml, which opens the port
+# on this machine. Coolify uses only this file, and its own proxy instead.
+#
 # On Coolify: a resource from this repository with the build pack
 # "Docker Compose"; give the web service your domain and fill in the
 # variables in Coolify. See docs/setup.md.
@@ -17,8 +20,10 @@ services:
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
-    ports:
-      - "${PORT:-8080}:80"
+    # Coolify routes your domain to port 80 here. Without Coolify,
+    # compose.override.yaml also opens it on the machine (PORT, default 8080).
+    expose:
+      - "80"
     volumes:
       - site:/data:ro
     depends_on:
