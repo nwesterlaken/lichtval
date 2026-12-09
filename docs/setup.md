@@ -154,17 +154,18 @@ Your own domain: add it in Netlify under **Domain management**. The site and the
 
 ## 5. The token for the admin
 
-The admin saves with one GitHub token that only you make. On GitHub:
-[**Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**](https://github.com/settings/personal-access-tokens/new).
+The admin saves with one GitHub token that only you make. **[This link](https://github.com/settings/personal-access-tokens/new?name=Lichtval+admin&description=Lets+the+Lichtval+admin+save+photos+and+texts+in+your+site+repository.&expires_in=366&contents=write)** opens GitHub's form with
+the name, a year of validity and the permission already filled in. Check these fields:
 
 | Field | Value |
 |---|---|
-| Token name | Anything, e.g. "Portfolio admin" |
-| Expiration | Up to a year, or no expiration if you prefer not to renew it. Put a reminder in your calendar. |
-| Repository access | **Only select repositories** → your site repository, nothing else |
-| Permissions | **Repository permissions → Contents: Read and write**. Metadata (read) is added automatically. |
+| Token name | Filled in: "Lichtval admin". Anything is fine. |
+| Expiration | Filled in: a year. Put a reminder in your calendar to renew it. |
+| Repository access | **Only select repositories** → your site repository, nothing else. *Choose this yourself:* GitHub cannot fill it in. |
+| Permissions | **Repository permissions → Contents: Read and write** (filled in; check it). Metadata (read) is added automatically. |
 
-Copy the token (it starts with `github_pat_`). GitHub shows it once.
+Then **Generate token** and copy it (it starts with `github_pat_`). GitHub shows it once. The admin's login page
+offers the same link, already set to your account, when the token is missing.
 
 > **What can the token do?** Read and write the files of your site repository, and nothing else: not your other
 > repositories, not your account. Keep it in your host's settings only, never in the repository.
@@ -280,7 +281,7 @@ or token. Changes appear in the running site within seconds. Commit and push the
 | "The admin is not set up yet" on the login page | Add the settings it names. On Netlify, start a new deploy afterwards. |
 | "GitHub refused the admin's token" | The token has expired or was deleted. Make a new one ([step 5](#5-the-token-for-the-admin)) and replace `GITHUB_TOKEN`. |
 | "The site repository was not found" | The token was made for another repository, or `GITHUB_REPO` is wrong. |
-| "The admin's token may not change this site" | Give the token **Contents: Read and write** (GitHub → the token → Edit). |
+| "The admin's token may not change this site" | GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → the token → **Edit**. Under **Repository access**, your site repository must be selected; under **Permissions**, **Contents** must be **Read and write**. Save; the admin works right away. |
 | No login mail arrives | Look in the spam folder and in the admin's log. Check `SMTP_URL`, and that `MAIL_FROM` is an address your SMTP account may send from. Only addresses in `EDITORS` get a mail. |
 | "This link has expired or was already used" | Links work once, for 15 minutes. Ask for a new one. |
 | A save does not show on the site | Your own server: the admin's menu says whether the site is being updated, and why a build failed. GitHub Pages and Netlify take one or two minutes; their build log is under **Actions** on GitHub or **Deploys** on Netlify. A build stops when it finds a broken link or a missing photo; the previous version stays online. |

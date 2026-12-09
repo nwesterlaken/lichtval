@@ -147,14 +147,18 @@ except your photos and texts (`content/`) in one commit. On Coolify, click **Red
 
 ### Making the token
 
-On GitHub: your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens →
-[Generate new token](https://github.com/settings/personal-access-tokens/new)**.
+**[Make the token on GitHub](https://github.com/settings/personal-access-tokens/new?name=Lichtval+admin&description=Lets+the+Lichtval+admin+save+photos+and+texts+in+your+site+repository.&expires_in=366&contents=write)**: this link fills in the form for you (a name, a year of validity and
+**Contents: Read and write**). Two things are left, because GitHub cannot fill them in:
 
-1. **Token name**: anything, e.g. "Portfolio admin".
-2. **Expiration**: up to a year, or none. Put a reminder in your calendar to renew it.
-3. **Repository access**: **Only select repositories** → your site repository, nothing else.
-4. **Permissions → Repository permissions → Contents: Read and write**. GitHub adds Metadata (read) by itself.
-5. **Generate token** and copy it right away (it starts with `github_pat_`): GitHub shows it only once.
+1. **Repository access**: choose **Only select repositories** and pick your site repository.
+2. **Permissions**: check that **Contents** says **Read and write** (Metadata: read is added by itself).
+
+Then **Generate token**, and copy it right away (it starts with `github_pat_`): GitHub shows it only once. Put a
+reminder in your calendar to renew it in a year. The admin's login page has the same link, already set to your
+account.
+
+Changing a token later (another repository, or Contents still on read): GitHub → **Settings → Developer settings
+→ Personal access tokens → Fine-grained tokens** → the token → **Edit**.
 
 The token can only read and write the files of that one repository. Keep it in Coolify or in `.env` only, never in
 the repository itself.

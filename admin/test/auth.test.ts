@@ -16,6 +16,7 @@ import {
 } from '../src/lib/auth.ts';
 import { MemoryKV } from '../src/lib/kv.ts';
 import { parseRepo, repoConfig } from '../src/lib/site.ts';
+import { tokenLink } from '../src/lib/token-link.ts';
 
 const ENV = ['GITHUB_TOKEN', 'GITHUB_REPO', 'GITHUB_BRANCH', 'SESSION_SECRET', 'ADMIN_PASSWORD', 'EDITORS', 'SMTP_URL', 'ADMIN_URL', 'MAIL_FROM'];
 
@@ -162,5 +163,24 @@ describe('repository', () => {
     assert.equal(repoConfig()?.branch, 'live');
     setEnv({});
     assert.equal(repoConfig(), null);
+  });
+});
+
+describe('token link', () => {
+  test('fills in GitHub\'s form: owner, a year, Contents: Read and write', () => {
+    const url = new URL(tokenLink({ owner: 'anna', name: 'portfolio' }));
+    assert.equal(url.origin + url.pathname, 'https://github.com/settings/personal-access-tokens/new');
+    assert.equal(url.searchParams.get('name'), 'Lichtval admin');
+    assert.equal(url.searchParams.get('target_name'), 'anna');
+    assert.equal(url.searchParams.get('expires_in'), '366');
+    assert.equal(url.searchParams.get('contents'), 'write');
+    assert.match(url.searchParams.get('description')!, /anna\/portfolio/);
+    assert.ok(url.searchParams.get('description')!.length <= 1024);
+  });
+
+  test('works without a repository', () => {
+    const url = new URL(tokenLink(null));
+    assert.equal(url.searchParams.get('target_name'), null);
+    assert.equal(url.searchParams.get('contents'), 'write');
   });
 });

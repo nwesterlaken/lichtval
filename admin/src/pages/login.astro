@@ -5,6 +5,8 @@ import { u } from '../lib/base.ts';
 import { build } from '../lib/build-info.ts';
 import { t } from '../lib/i18n.ts';
 import { isLocal } from '../lib/server.ts';
+import { repoConfig } from '../lib/site.ts';
+import { tokenLink } from '../lib/token-link.ts';
 
 const next = safeNext(Astro.url.searchParams.get('next'));
 if (isLocal || readSession(Astro.request)) return Astro.redirect(u(next));
@@ -30,7 +32,7 @@ function help(name: string) {
             <code>{name.split(' ')[0]}</code>
             <span>{help(name)}</span>
             {name === 'GITHUB_TOKEN' && (
-              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">{t('login.help_token_link')} ↗</a>
+              <a href={tokenLink(repoConfig())} target="_blank" rel="noopener">{t('login.help_token_link')} ↗</a>
             )}
           </li>
         ))}

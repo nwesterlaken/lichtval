@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Making the token: one link opens GitHub's form already filled in (name, a year, Contents: Read and write), on the
+  login page, in the README and in the setup guide. Only the repository is left to choose.
+- "The admin's token may not change this site" now says where on GitHub to fix it.
 - Coolify: a `PORT` variable no longer moves the admin and the builder to another port inside their containers
   (the cause of a 502 at `/admin`). Their ports are fixed in `compose.yaml`.
 - Coolify: the compose file no longer stops the build when `GITHUB_TOKEN` or `GITHUB_REPO` are only set for
